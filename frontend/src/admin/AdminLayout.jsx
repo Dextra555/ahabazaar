@@ -1,0 +1,166 @@
+import { useState } from 'react'
+import {
+  ChevronDown,
+  ClipboardList,
+  Menu,
+  Package,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Tag,
+  X,
+} from 'lucide-react'
+import './Admin.css'
+
+function AdminSidebar({
+  activeTab,
+  collapsed,
+  mobileOpen,
+  onCloseMobile,
+  onSelectTab,
+  onToggleCollapsed,
+}) {
+  const [catalogExpanded, setCatalogExpanded] = useState(true)
+
+  function selectTab(nextTab) {
+    onSelectTab(nextTab)
+    onCloseMobile()
+  }
+
+  return (
+    <>
+      <aside
+        className={`admin-sidebar${collapsed ? ' is-collapsed' : ''}${mobileOpen ? ' is-mobile-open' : ''}`}
+        aria-label="Admin navigation"
+      >
+        <div className="admin-sidebar-header">
+          <div className="admin-sidebar-brand">
+            <img src="/images/Aha-Bazaar-white-1.webp" alt="Aha Bazaar" />
+            <span>Admin Panel</span>
+          </div>
+          <button
+            className="admin-sidebar-collapse"
+            type="button"
+            onClick={onToggleCollapsed}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
+        </div>
+
+        <nav className="admin-sidebar-nav" aria-label="Catalog pages">
+          <p className="admin-sidebar-section-label">WORKSPACE</p>
+          <div className="admin-sidebar-group-row">
+            <button
+              className={`admin-sidebar-group${activeTab !== 'orders' ? ' is-active' : ''}`}
+              type="button"
+              onClick={() => {
+                setCatalogExpanded(true)
+                selectTab('products')
+              }}
+              title="Catalog Management"
+            >
+              <Package size={19} aria-hidden="true" />
+              <span>Catalog Management</span>
+            </button>
+            <button
+              className="admin-sidebar-group-toggle"
+              type="button"
+              onClick={() => setCatalogExpanded((expanded) => !expanded)}
+              aria-expanded={catalogExpanded}
+              aria-label={catalogExpanded ? 'Collapse catalog pages' : 'Expand catalog pages'}
+              title={catalogExpanded ? 'Collapse catalog pages' : 'Expand catalog pages'}
+            >
+              <ChevronDown
+                className={catalogExpanded ? '' : 'is-rotated'}
+                size={16}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+
+          {catalogExpanded && (
+            <div className="admin-sidebar-subnav">
+              <button
+                className={`admin-sidebar-link${activeTab === 'products' ? ' is-active' : ''}`}
+                type="button"
+                onClick={() => selectTab('products')}
+                aria-current={activeTab === 'products' ? 'page' : undefined}
+                title="Products"
+              >
+                <Package size={17} aria-hidden="true" />
+                <span>Products</span>
+              </button>
+              <button
+                className={`admin-sidebar-link${activeTab === 'categories' ? ' is-active' : ''}`}
+                type="button"
+                onClick={() => selectTab('categories')}
+                aria-current={activeTab === 'categories' ? 'page' : undefined}
+                title="Categories"
+              >
+                <Tag size={17} aria-hidden="true" />
+                <span>Categories</span>
+              </button>
+            </div>
+          )}
+          <button
+            className={`admin-sidebar-link${activeTab === 'orders' ? ' is-active' : ''}`}
+            type="button"
+            onClick={() => selectTab('orders')}
+            aria-current={activeTab === 'orders' ? 'page' : undefined}
+            title="Orders"
+          >
+            <ClipboardList size={17} aria-hidden="true" />
+            <span>Orders</span>
+          </button>
+        </nav>
+      </aside>
+
+      {mobileOpen && (
+        <button
+          className="admin-sidebar-backdrop"
+          type="button"
+          aria-label="Close admin navigation"
+          onClick={onCloseMobile}
+        />
+      )}
+    </>
+  )
+}
+
+function AdminLayout({ activeTab, onSelectTab, children }) {
+  const [collapsed, setCollapsed] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
+
+  return (
+    <div className="admin-layout">
+      <AdminSidebar
+        activeTab={activeTab}
+        collapsed={collapsed}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
+        onSelectTab={onSelectTab}
+        onToggleCollapsed={() => setCollapsed((value) => !value)}
+      />
+      <div className="admin-workspace">
+        <div className="admin-mobile-toolbar">
+          <button
+            className="admin-mobile-nav-button"
+            type="button"
+            onClick={() => setMobileOpen((open) => !open)}
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? 'Close admin navigation' : 'Open admin navigation'}
+          >
+            {mobileOpen ? <X size={19} aria-hidden="true" /> : <Menu size={19} aria-hidden="true" />}
+            <span>{mobileOpen ? 'Close' : 'Menu'}</span>
+          </button>
+          <span className="admin-mobile-title">Admin Panel</span>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export default AdminLayout
