@@ -218,11 +218,8 @@ function sortProducts(products, sort) {
 }
 
 async function listProducts(req, res, options = {}) {
-  const query = options.categorySlug
-    ? { ...req.query, category: options.categorySlug }
-    : req.query
   const filters = parseProductQuery(
-    query,
+    req.query,
     options.bestSelling ? 'best_selling' : 'newest',
   )
   const where = buildProductWhere(filters, {
@@ -299,12 +296,12 @@ async function getBestSellingProducts(req, res) {
 
 async function getProductById(req, res) {
   const id = req.params.id.trim()
-  if (!id || id.length > 191) {
-    throw invalidQuery('Product id or slug must contain between 1 and 191 characters.')
+  if (!id || id.length > 30) {
+    throw invalidQuery('Product id must contain between 1 and 30 characters.')
   }
 
   const product = await prisma.product.findFirst({
-    where: { status: 'ACTIVE', OR: [{ id }, { slug: id }] },
+    where: { id, status: 'ACTIVE' },
     include: productRelations,
   })
 
@@ -317,25 +314,7 @@ async function getProductById(req, res) {
   res.json({ data: mapProduct(product) })
 }
 
-async function getCategoryProducts(req, res) {
-  const id = req.params.id.trim()
-  if (!id || id.length > 191) {
-    throw invalidQuery('Category id or slug must contain between 1 and 191 characters.')
-  }
-  const category = await prisma.category.findFirst({
-    where: { isActive: true, OR: [{ id }, { slug: id }] },
-    select: { slug: true },
-  })
-  if (!category) {
-    return res.status(404).json({
-      error: { code: 'CATEGORY_NOT_FOUND', message: 'Category not found.' },
-    })
-  }
-  await listProducts(req, res, { categorySlug: category.slug })
-}
-
 module.exports = {
-  getCategoryProducts,
   getBestSellingProducts,
   getFeaturedProducts,
   getNewArrivals,

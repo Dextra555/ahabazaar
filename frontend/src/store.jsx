@@ -1,0 +1,195 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
+
+const StoreContext = createContext(null)
+
+function readStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function StoreProvider({ children }) {
+  const [cart, setCart] = useState(() => readStorage('aha-cart', []))
+  const [wishlist, setWishlist] = useState(() => readStorage('aha-wishlist', []))
+  const [recentlyViewed, setRecentlyViewed] = useState(() =>
+    readStorage('aha-recent', []),
+  )
+  const [toasts, setToasts] = useState([])
+  const [cartOpen, setCartOpen] = useState(false)
+  const [theme, setTheme] = useState(() =>
+    window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+  )
+  const [savedTheme, setSavedTheme] = useState(() =>
+    readStorage('aha-theme', null),
+  )
+
+  useEffect(() => {
+    if (savedTheme) setTheme(savedTheme)
+  }, [savedTheme])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+
+  useEffect(() => writeStorage('aha-cart', cart), [cart])
+  useEffect(() => writeStorage('aha-wishlist', wishlist), [wishlist])
+  useEffect(() => writeStorage('aha-recent', recentlyViewed), [recentlyViewed])
+
+  const pushToast = useCallback((message, tone = 'success') => {
+    const id = Date.now() + Math.random()
+    setToasts((current) => [...current, { id, message, tone }])
+    window.setTimeout(() => {
+      setToasts((current) => current.filter((toast) => toast.id !== id))
+    }, 3200)
+  }, [])
+
+  const addToCart = useCallback(
+    (product) => {
+      setCart((current) => {
+        const existing = current.find((item) => item.id === product.id)
+        if (existing) {
+          return current.map((item) =>
+            item.id === product.id
+              ? { ...item, quantity: item.quantity + 1 }
+              : item,
+          )
+        }
+        return [
+          ...current,
+          {
+            id: product.id,
+            name: product.name,
+            price: product.salePrice ?? product.priceRange?.min ?? product.price,
+            imageUrl: product.imageUrl || null,
+            quantity: 1,
+          },
+        ]
+      })
+      pushToast(`Added “${product.name}” to your basket`)
+    },
+    [pushToast],
+  )
+
+  const removeFromCart = useCallback((productId) => {
+    setCart((current) => current.filter((item) => item.id !== productId))
+  }, [])
+
+  const setQuantity = useCallback((productId, quantity) => {
+    setCart((current) =>
+      current
+        .map((item) =>
+          item.id === productId
+            ? { ...item, quantity: Math.max(0, quantity) }
+            : item,
+        )
+        .filter((item) => item.quantity > 0),
+    )
+  }, [])
+
+  const toggleWishlist = useCallback(
+    (product) => {
+      setWishlist((current) => {
+        const exists = current.some((item) => item.id === product.id)
+        if (exists) {
+          pushToast(`Removed “${product.name}” from your wishlist`, 'info')
+          return current.filter((item) => item.id !== product.id)
+        }
+        pushToast(`Saved “${product.name}” to your wishlist`)
+        return [
+          ...current,
+          { id: product.id, name: product.name, imageUrl: product.imageUrl || null },
+        ]
+      })
+    },
+    [pushToast],
+  )
+
+  const trackView = useCallback((product) => {
+    setRecentlyViewed((current) => [
+      product,
+      ...current.filter((item) => item.id !== product.id),
+    ].slice(0, 8))
+  }, [])
+
+  const toggleTheme = useCallback(() => {
+    setTheme((current) => {
+      const next = current === 'dark' ? 'light' : 'dark'
+      setSavedTheme(next)
+      writeStorage('aha-theme', next)
+      return next
+    })
+  }, [])
+
+  const cartCount = useMemo(
+    () => cart.reduce((sum, item) => sum + item.quantity, 0),
+    [cart],
+  )
+
+  const cartTotal = useMemo(
+    () => cart.reduce((sum, item) => sum + (item.price ?? 0) * item.quantity, 0),
+    [cart],
+  )
+
+  const value = useMemo(
+    () => ({
+      cart,
+      cartCount,
+      cartTotal,
+      cartOpen,
+      setCartOpen,
+      addToCart,
+      removeFromCart,
+      setQuantity,
+      wishlist,
+      toggleWishlist,
+      isWishlisted: (id) => wishlist.some((item) => item.id === id),
+      recentlyViewed,
+      trackView,
+      theme,
+      toggleTheme,
+      toasts,
+    }),
+    [
+      cart,
+      cartCount,
+      cartTotal,
+      cartOpen,
+      addToCart,
+      removeFromCart,
+      setQuantity,
+      wishlist,
+      toggleWishlist,
+      recentlyViewed,
+      trackView,
+      theme,
+      toggleTheme,
+      toasts,
+    ],
+  )
+
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+}
+
+export function useStore() {
+  const context = useContext(StoreContext)
+  if (!context) throw new Error('useStore must be used inside StoreProvider')
+  return context
+}

@@ -1,0 +1,146 @@
+import { useEffect, useRef } from 'react'
+import { ArrowRight, Minus, Plus, ShoppingBasket, Trash2, X } from 'lucide-react'
+import { useStore } from '../store.jsx'
+
+const fmt = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
+
+export default function CartDrawer() {
+  const { cart, cartTotal, cartOpen, setCartOpen, removeFromCart, setQuantity } =
+    useStore()
+  const panelRef = useRef(null)
+
+  useEffect(() => {
+    if (!cartOpen) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    panelRef.current?.focus()
+    return () => { document.body.style.overflow = prev }
+  }, [cartOpen])
+
+  useEffect(() => {
+    function handleKey(event) {
+      if (event.key === 'Escape') setCartOpen(false)
+    }
+    document.addEventListener('keydown', handleKey)
+    return () => document.removeEventListener('keydown', handleKey)
+  }, [setCartOpen])
+
+  if (!cartOpen) return null
+
+  return (
+    <div className="drawer-overlay" role="dialog" aria-modal="true" aria-label="Your basket">
+      <button
+        className="drawer-backdrop"
+        type="button"
+        aria-label="Close basket"
+        onClick={() => setCartOpen(false)}
+      />
+      <div className="drawer-panel" ref={panelRef} tabIndex={-1}>
+        <div className="drawer-header">
+          <span className="drawer-title">
+            <ShoppingBasket size={20} aria-hidden="true" />
+            Your basket
+          </span>
+          <button
+            className="drawer-close"
+            type="button"
+            aria-label="Close basket"
+            onClick={() => setCartOpen(false)}
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="drawer-body">
+          {cart.length === 0 ? (
+            <div className="drawer-empty">
+              <ShoppingBasket size={48} strokeWidth={1.2} aria-hidden="true" />
+              <p>Your basket is empty</p>
+              <button
+                className="btn-primary"
+                type="button"
+                onClick={() => setCartOpen(false)}
+              >
+                Continue shopping
+              </button>
+            </div>
+          ) : (
+            <ul className="cart-list">
+              {cart.map((item) => (
+                <li className="cart-item" key={item.id}>
+                  <div className="cart-item-thumb">
+                    {item.imageUrl ? (
+                      <img src={item.imageUrl} alt={item.name} loading="lazy" />
+                    ) : (
+                      <ShoppingBasket size={22} aria-hidden="true" />
+                    )}
+                  </div>
+                  <div className="cart-item-info">
+                    <p className="cart-item-name">{item.name}</p>
+                    <p className="cart-item-price">
+                      {item.price != null ? fmt.format(item.price) : 'Price unavailable'}
+                    </p>
+                    <div className="cart-qty">
+                      <button
+                        type="button"
+                        aria-label="Decrease quantity"
+                        onClick={() => setQuantity(item.id, item.quantity - 1)}
+                      >
+                        <Minus size={12} />
+                      </button>
+                      <span>{item.quantity}</span>
+                      <button
+                        type="button"
+                        aria-label="Increase quantity"
+                        onClick={() => setQuantity(item.id, item.quantity + 1)}
+                      >
+                        <Plus size={12} />
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    className="cart-remove"
+                    type="button"
+                    aria-label={`Remove ${item.name}`}
+                    onClick={() => removeFromCart(item.id)}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {cart.length > 0 && (
+          <div className="drawer-footer">
+            <div className="drawer-total">
+              <span>Subtotal</span>
+              <strong>{fmt.format(cartTotal)}</strong>
+            </div>
+            {cartTotal < 50 && (
+              <p className="drawer-free-delivery">
+                Add {fmt.format(50 - cartTotal)} more for free delivery
+              </p>
+            )}
+            <div className="drawer-free-bar">
+              <div
+                className="drawer-free-fill"
+                style={{ width: `${Math.min((cartTotal / 50) * 100, 100)}%` }}
+              />
+            </div>
+            <a
+              className="btn-primary btn-checkout"
+              href="https://www.ahabazaar.co.uk/cart/"
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setCartOpen(false)}
+            >
+              Checkout <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

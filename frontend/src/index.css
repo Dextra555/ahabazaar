@@ -1,18 +1,29 @@
 :root {
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
-  color: #252922;
-  background: #fff;
+  font-family: "Noto Sans", "Segoe UI", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--page);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --aha-green: #246849;
-  --aha-green-dark: #194f36;
-  --aha-red: #df2b32;
-  --aha-brown: #2d2822;
-  --ink: #292d27;
-  --muted: #777a72;
+  --aha-green: #0e7a5f;
+  --aha-green-dark: #0a5c48;
+  --aha-green-soft: #e6f3ee;
+  --aha-red: #e8503a;
+  --aha-brown: #10302b;
+  --ink: #131a18;
+  --muted: #66736f;
+  --line: #e5e9e7;
+  --page: #f4f6f5;
+  --card: #ffffff;
+  --amber: #f5a524;
+  --shadow-sm: 0 1px 2px rgb(16 24 21 / 6%);
+  --shadow-md: 0 4px 16px rgb(16 24 21 / 7%);
+  --shadow-lg: 0 16px 40px rgb(16 24 21 / 12%);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --speed: 160ms;
 }
 
 * {
@@ -27,7 +38,7 @@ html {
 body {
   min-width: 320px;
   margin: 0;
-  background: #fff;
+  background: var(--page);
 }
 
 button,

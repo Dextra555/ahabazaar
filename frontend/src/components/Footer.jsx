@@ -67,6 +67,13 @@ function Footer() {
         </div>
       </div>
 
+      <div className="footer-trust-row">
+        <span>🔒 Secure checkout</span>
+        <span>🚚 Tracked UK delivery</span>
+        <span>↩️ Easy returns</span>
+        <span>🇬🇧 UK-based team</span>
+      </div>
+
       <div className="footer-bottom">
         <span>© Aha Bazaar</span>
         <span>Bringing home closer</span>

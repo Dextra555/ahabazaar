@@ -1,48 +1,37 @@
 import { useState } from 'react'
 import { ArrowUpRight, Shapes } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { resolveMediaUrl } from '../services/api.js'
 
-function CategoryCard({ category, selected, onSelect, to }) {
+function CategoryCard({ category, selected, onSelect }) {
   const [failedImageUrl, setFailedImageUrl] = useState(null)
-  const className = `category-card${selected ? ' is-selected' : ''}`
-  const content = (
-    <>
+
+  return (
+    <button
+      className={`category-card${selected ? ' is-selected' : ''}`}
+      type="button"
+      aria-pressed={selected}
+      onClick={() => onSelect(category)}
+    >
       <span className={`category-art ${category.tone || ''}`}>
         {category.imageUrl && failedImageUrl !== category.imageUrl ? (
           <img
-            src={resolveMediaUrl(category.imageUrl)}
+            src={category.imageUrl}
             alt=""
             loading="lazy"
             onError={() => setFailedImageUrl(category.imageUrl)}
           />
         ) : (
-          <Shapes size={37} strokeWidth={1.5} aria-hidden="true" />
+          <Shapes size={34} strokeWidth={1.5} aria-hidden="true" />
         )}
-        <span className="category-arrow" aria-hidden="true">
-          <ArrowUpRight size={15} />
-        </span>
       </span>
-      <span className="category-name">{category.name}</span>
-    </>
-  )
-
-  if (to) {
-    return (
-      <Link className={className} to={to}>
-        {content}
-      </Link>
-    )
-  }
-
-  return (
-    <button
-      className={className}
-      type="button"
-      aria-pressed={selected}
-      onClick={() => onSelect(category)}
-    >
-      {content}
+      <span className="category-text">
+        <span className="category-name">{category.name}</span>
+        {category.productCount != null && category.productCount > 0 && (
+          <span className="category-count">
+            {category.productCount} items
+          </span>
+        )}
+      </span>
+      <ArrowUpRight className="category-arrow" size={15} aria-hidden="true" />
     </button>
   )
 }
