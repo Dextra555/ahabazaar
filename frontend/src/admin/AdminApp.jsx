@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, LogOut, Plus, Search, X } from 'lucide-react'
+import {
+  Archive,
+  ArrowLeft,
+  Image as ImageIcon,
+  LogOut,
+  Package,
+  Pencil,
+  Plus,
+  Search,
+  X,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { apiRequest } from '../services/api.js'
 import CampaignManager from './CampaignManager.jsx'
@@ -582,11 +592,15 @@ function AdminApp() {
         ) : null
       ) : (
         <>
-          <div className="admin-list-heading">
+          <div className={`admin-list-heading${tab === 'products' ? ' admin-product-list-heading' : ''}`}>
             <div>
               <p className="admin-eyebrow">CATALOG</p>
               <h2>{pageTitle}</h2>
-              <p className="admin-muted">Only active products and categories are shown to customers.</p>
+              <p className="admin-muted">
+                {tab === 'products'
+                  ? 'Keep your product details, pricing, and visibility up to date.'
+                  : 'Only active categories are shown to customers.'}
+              </p>
             </div>
             <button className="admin-primary-button" type="button" onClick={() => tab === 'products' ? openProduct(null) : openCategory(null)}>
               <Plus size={17} /> Add {tab === 'products' ? 'product' : 'category'}
@@ -594,7 +608,7 @@ function AdminApp() {
           </div>
 
           <form
-            className="admin-search"
+            className={`admin-search${tab === 'products' ? ' admin-product-search' : ''}`}
             onSubmit={(event) => {
               event.preventDefault()
               setPage(1)
@@ -602,15 +616,20 @@ function AdminApp() {
             }}
           >
             <Search size={17} aria-hidden="true" />
-            <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder={`Search ${tab}`} />
+            <input
+              aria-label={`Search ${tab}`}
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              placeholder={`Search ${tab}`}
+            />
             <button className="admin-secondary-button" type="submit">Search</button>
           </form>
 
-          <div className="admin-table-wrap">
+          <div className={`admin-table-wrap${tab === 'products' ? ' admin-product-table-wrap' : ''}`}>
             {loading ? (
               <p className="admin-loading">Loading {tab}…</p>
             ) : records.length ? (
-              <table className="admin-table">
+              <table className={`admin-table${tab === 'products' ? ' admin-product-table' : ''}`}>
                 <thead>
                   {tab === 'products' ? (
                     <tr><th>Product</th><th>Price</th><th>Categories</th><th>Status</th><th>Actions</th></tr>
@@ -625,12 +644,27 @@ function AdminApp() {
                         <>
                           <td>
                             <div className="admin-product-cell">
-                              {record.imageUrl && <img src={record.imageUrl} alt="" loading="lazy" />}
-                              <div><strong>{record.name}</strong><small>{record.brand || record.slug}</small></div>
+                              {record.imageUrl ? (
+                                <img src={record.imageUrl} alt="" loading="lazy" />
+                              ) : (
+                                <span className="admin-product-image-placeholder" aria-hidden="true">
+                                  <ImageIcon size={18} />
+                                </span>
+                              )}
+                              <div className="admin-product-identity">
+                                <strong>{record.name}</strong>
+                                <small>{record.brand || record.slug}</small>
+                              </div>
                             </div>
                           </td>
                           <td>{record.price === null ? '—' : `£${record.price.toFixed(2)}`}</td>
-                          <td>{record.categories.map((category) => category.name).join(', ') || '—'}</td>
+                          <td>
+                            <div className="admin-product-categories">
+                              {record.categories.length ? record.categories.map((category) => (
+                                <span key={category.id}>{category.name}</span>
+                              )) : <span className="admin-product-no-category">Uncategorised</span>}
+                            </div>
+                          </td>
                           <td><span className={`admin-status status-${record.status.toLowerCase()}`}>{record.status}</span></td>
                         </>
                       ) : (
@@ -642,17 +676,49 @@ function AdminApp() {
                         </>
                       )}
                       <td className="admin-row-actions">
-                        <button className="admin-text-button" type="button" onClick={() => tab === 'products' ? openProduct(record) : openCategory(record)}>Edit</button>
-                        <button className="admin-text-button admin-danger" type="button" onClick={() => archiveRecord(record)}>Archive</button>
+                        <div className={tab === 'products' ? 'admin-product-actions' : undefined}>
+                          <button
+                            className={tab === 'products' ? 'admin-product-action' : 'admin-text-button'}
+                            type="button"
+                            onClick={() => tab === 'products' ? openProduct(record) : openCategory(record)}
+                            aria-label={`Edit ${record.name}`}
+                          >
+                            {tab === 'products' && <Pencil size={14} aria-hidden="true" />}
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            className={tab === 'products' ? 'admin-product-action admin-danger' : 'admin-text-button admin-danger'}
+                            type="button"
+                            onClick={() => archiveRecord(record)}
+                            aria-label={`Archive ${record.name}`}
+                          >
+                            {tab === 'products' && <Archive size={14} aria-hidden="true" />}
+                            <span>Archive</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             ) : (
-              <div className="admin-empty">
+              <div className={`admin-empty${tab === 'products' ? ' admin-product-empty' : ''}`}>
+                {tab === 'products' && (
+                  <span className="admin-product-empty-icon" aria-hidden="true"><Package size={23} /></span>
+                )}
                 <h3>No {tab} found</h3>
-                <p>Add real catalog records here; active records update the customer homepage through the API.</p>
+                <p>
+                  {tab === 'products'
+                    ? search
+                      ? 'Try another search, or clear the search to see all products.'
+                      : 'Add your first product to start building the customer catalog.'
+                    : 'Add real catalog records here; active records update the customer homepage through the API.'}
+                </p>
+                {tab === 'products' && !search && (
+                  <button className="admin-primary-button" type="button" onClick={() => openProduct(null)}>
+                    <Plus size={16} aria-hidden="true" /> Add your first product
+                  </button>
+                )}
               </div>
             )}
           </div>
