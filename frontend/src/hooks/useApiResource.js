@@ -12,10 +12,6 @@ function useApiResource(path) {
 
   useEffect(() => {
     const controller = new AbortController()
-    if (!path) {
-      setState({ data: [], pagination: null, loading: false, error: null })
-      return () => controller.abort()
-    }
 
     async function loadResource() {
       setState({ data: [], pagination: null, loading: true, error: null })

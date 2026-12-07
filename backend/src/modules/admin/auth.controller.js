@@ -1,15 +1,39 @@
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
 const { adminJwtSecret, nodeEnv } = require('../../config/environment')
-const createIpRateLimit = require('../../middleware/createIpRateLimit')
 const { prisma } = require('../../config/database')
 
 const sessionCookie = 'aha_admin_session'
 const sessionMaxAge = 8 * 60 * 60 * 1000
-const loginRateLimit = createIpRateLimit({
-  code: 'LOGIN_RATE_LIMITED',
-  message: 'Too many sign-in attempts. Try again later.',
-})
+const loginAttempts = new Map()
+const attemptLimit = 8
+const attemptWindow = 15 * 60 * 1000
+
+function loginRateLimit(req, res, next) {
+  const now = Date.now()
+  for (const [ip, entry] of loginAttempts) {
+    if (entry.expiresAt <= now) loginAttempts.delete(ip)
+  }
+
+  const key = req.ip || 'unknown'
+  const current = loginAttempts.get(key)
+  if (current && current.count >= attemptLimit) {
+    return res.status(429).json({
+      error: {
+        code: 'LOGIN_RATE_LIMITED',
+        message: 'Too many sign-in attempts. Try again later.',
+      },
+    })
+  }
+
+  const entry =
+    current && current.expiresAt > now
+      ? current
+      : { count: 0, expiresAt: now + attemptWindow }
+  entry.count += 1
+  loginAttempts.set(key, entry)
+  return next()
+}
 
 function setSessionCookie(res, token) {
   res.cookie(sessionCookie, token, {
@@ -66,7 +90,7 @@ async function login(req, res) {
     })
   }
 
-  loginRateLimit.reset(req.ip)
+  loginAttempts.delete(req.ip || 'unknown')
   const token = jwt.sign({}, adminJwtSecret, {
     subject: user.id,
     issuer: 'aha-bazaar-admin',

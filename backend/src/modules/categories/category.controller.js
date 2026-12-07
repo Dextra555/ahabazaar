@@ -1,6 +1,5 @@
 const { prisma } = require('../../config/database')
 const {
-  invalidQuery,
   pagination,
   parseCategoryQuery,
 } = require('../../utils/catalogQuery')
@@ -44,29 +43,4 @@ async function getCategories(req, res) {
   })
 }
 
-async function getCategoryById(req, res) {
-  const id = req.params.id.trim()
-  if (!id || id.length > 191) {
-    throw invalidQuery('Category id or slug must contain between 1 and 191 characters.')
-  }
-
-  const category = await prisma.category.findFirst({
-    where: { isActive: true, OR: [{ id }, { slug: id }] },
-    include: {
-      _count: {
-        select: { products: { where: { product: { status: 'ACTIVE' } } } },
-      },
-    },
-  })
-  if (!category) {
-    return res.status(404).json({
-      error: { code: 'CATEGORY_NOT_FOUND', message: 'Category not found.' },
-    })
-  }
-  const { _count, ...data } = category
-  return res.json({
-    data: { ...data, productCount: _count.products },
-  })
-}
-
-module.exports = { getCategories, getCategoryById }
+module.exports = { getCategories }

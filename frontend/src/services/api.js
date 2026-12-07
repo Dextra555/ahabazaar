@@ -2,19 +2,13 @@ const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, 
 
 export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
   const headers = { Accept: 'application/json' }
-  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
-  if (body !== undefined && !isFormData) headers['Content-Type'] = 'application/json'
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
 
   const response = await fetch(`${apiBaseUrl}${path}`, {
     method,
     headers,
     credentials: 'include',
-    body:
-      body === undefined
-        ? undefined
-        : isFormData
-          ? body
-          : JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body),
     signal,
   })
   const contentType = response.headers.get('content-type') || ''
@@ -36,11 +30,4 @@ export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
 
 export function apiGet(path, options) {
   return apiRequest(path, options)
-}
-
-export function resolveMediaUrl(url) {
-  if (!url || !url.startsWith('/uploads/')) return url
-  const origin =
-    typeof window === 'undefined' ? 'http://localhost' : window.location.origin
-  return new URL(url, new URL(apiBaseUrl, origin)).toString()
 }

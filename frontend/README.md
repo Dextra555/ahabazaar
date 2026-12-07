@@ -61,13 +61,6 @@ deletion is implemented as archive/inactivation so existing catalog references
 are preserved. Products must be set to **Active** to appear on the customer
 homepage.
 
-Product and category image uploads accept JPEG, PNG, and WEBP files up to 5 MB
-each, with up to 10 files per product upload request. Authenticated admin
-uploads are stored under `backend/uploads/catalog`;
-the database stores public `/uploads/catalog/...` URLs, not filesystem paths.
-Keep that directory on persistent storage and include it in deployment backups.
-Production hosting must route `/uploads/catalog` to the backend alongside `/api`.
-
 Best-selling products are ordered from the imported public popularity listing;
 the application does not inspect local customer or order records.
 
