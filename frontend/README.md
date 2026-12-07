@@ -64,8 +64,39 @@ homepage.
 Best-selling products are ordered from the imported public popularity listing;
 the application does not inspect local customer or order records.
 
+## Homepage campaign scheduling
+
+Administrators can manage homepage campaigns from **/admin → Homepage
+campaigns**. Campaign names, regions, festival categories, theme colors,
+desktop/mobile hero images, popup content, product selections, and schedules
+are stored in MySQL; festival dates are entered per campaign and are not
+hardcoded in the frontend. Schedules are interpreted in the selected IANA time
+zone. If schedules overlap, the enabled campaign with the lowest priority
+number wins. Its theme and selected products remain active until it expires;
+the homepage returns to the standard theme when no campaign is active.
+
+The campaign popup is shown once per browser session after dismissal. The admin
+editor supports an unpublished homepage preview and JPG, PNG, or WEBP image
+uploads up to 5 MB. Campaign offer text and coupon codes are currently
+promotional display fields; checkout does not validate or apply campaign coupon
+codes.
+
+Apply the pending campaign migrations with `npx prisma migrate deploy` from
+`backend`, then regenerate Prisma Client with `npx prisma generate`. Restart
+the backend after applying migrations.
+
+## Storefront utilities
+
+Product cards support side-by-side comparison of up to four products. The
+comparison selection is saved in the customer's browser and is available
+across the catalog and product pages.
+
 ## Catalog API
 
+- Customer account, basket, wishlist, and order endpoints are mounted under
+  `/api/auth`, `/api/cart`, `/api/wishlist`, and `/api/orders`; these routes
+  require a customer session.
+- Admin order management is mounted under `/api/admin/orders`.
 - `GET /api/products` supports `page`, `limit`, `search` (or `q`), `category`,
   `minPrice`, `maxPrice`, `onSale`, and `sort`.
 - `GET /api/products/:id`
@@ -73,6 +104,14 @@ the application does not inspect local customer or order records.
 - `GET /api/products/best-selling`
 - `GET /api/products/new-arrivals`
 - `GET /api/categories` supports `page`, `limit`, and `search` (or `q`).
+- `GET /api/campaigns/active` returns at most the single winning scheduled
+  campaign (an empty array when none are active).
+- `GET /api/campaigns/active/products` returns the winning campaign's selected
+  active products in the configured order.
+- Admin campaign endpoints are `GET/POST /api/admin/campaigns` and
+  `PUT/DELETE /api/admin/campaigns/:id`; authenticated banner uploads use
+  `POST /api/admin/images`.
 
 Collection endpoints return a `data` array and pagination metadata. Product
-detail returns a single product in `data`.
+detail returns a single product in `data`. Checkout currently creates an order
+with payment pending; it does not collect or store card details.

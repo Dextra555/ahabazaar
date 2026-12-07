@@ -32,6 +32,9 @@ export function StoreProvider({ children }) {
   const [recentlyViewed, setRecentlyViewed] = useState(() =>
     readStorage('aha-recent', []),
   )
+  const [comparison, setComparison] = useState(() =>
+    readStorage('aha-comparison', []),
+  )
   const [toasts, setToasts] = useState([])
   const [cartOpen, setCartOpen] = useState(false)
   const [theme, setTheme] = useState(() =>
@@ -52,6 +55,7 @@ export function StoreProvider({ children }) {
   useEffect(() => writeStorage('aha-cart', cart), [cart])
   useEffect(() => writeStorage('aha-wishlist', wishlist), [wishlist])
   useEffect(() => writeStorage('aha-recent', recentlyViewed), [recentlyViewed])
+  useEffect(() => writeStorage('aha-comparison', comparison), [comparison])
 
   const pushToast = useCallback((message, tone = 'success') => {
     const id = Date.now() + Math.random()
@@ -62,13 +66,14 @@ export function StoreProvider({ children }) {
   }, [])
 
   const addToCart = useCallback(
-    (product) => {
+    (product, quantity = 1) => {
+      const quantityToAdd = Math.max(1, Math.floor(Number(quantity) || 1))
       setCart((current) => {
         const existing = current.find((item) => item.id === product.id)
         if (existing) {
           return current.map((item) =>
             item.id === product.id
-              ? { ...item, quantity: item.quantity + 1 }
+              ? { ...item, quantity: item.quantity + quantityToAdd }
               : item,
           )
         }
@@ -79,11 +84,15 @@ export function StoreProvider({ children }) {
             name: product.name,
             price: product.salePrice ?? product.priceRange?.min ?? product.price,
             imageUrl: product.imageUrl || null,
-            quantity: 1,
+            quantity: quantityToAdd,
           },
         ]
       })
-      pushToast(`Added “${product.name}” to your basket`)
+      pushToast(
+        quantityToAdd === 1
+          ? `Added “${product.name}” to your basket`
+          : `Added ${quantityToAdd} × “${product.name}” to your basket`,
+      )
     },
     [pushToast],
   )
@@ -129,6 +138,31 @@ export function StoreProvider({ children }) {
     ].slice(0, 8))
   }, [])
 
+  const toggleComparison = useCallback(
+    (product) => {
+      setComparison((current) => {
+        const exists = current.some((item) => item.id === product.id)
+        if (exists) {
+          pushToast(`Removed “${product.name}” from comparison`, 'info')
+          return current.filter((item) => item.id !== product.id)
+        }
+        if (current.length >= 4) {
+          pushToast('Compare up to 4 products at a time', 'warning')
+          return current
+        }
+        pushToast(`Added “${product.name}” to comparison`)
+        return [...current, product]
+      })
+    },
+    [pushToast],
+  )
+
+  const removeFromComparison = useCallback((productId) => {
+    setComparison((current) => current.filter((item) => item.id !== productId))
+  }, [])
+
+  const clearComparison = useCallback(() => setComparison([]), [])
+
   const toggleTheme = useCallback(() => {
     setTheme((current) => {
       const next = current === 'dark' ? 'light' : 'dark'
@@ -163,6 +197,10 @@ export function StoreProvider({ children }) {
       isWishlisted: (id) => wishlist.some((item) => item.id === id),
       recentlyViewed,
       trackView,
+      comparison,
+      toggleComparison,
+      removeFromComparison,
+      clearComparison,
       theme,
       toggleTheme,
       toasts,
@@ -179,6 +217,10 @@ export function StoreProvider({ children }) {
       toggleWishlist,
       recentlyViewed,
       trackView,
+      comparison,
+      toggleComparison,
+      removeFromComparison,
+      clearComparison,
       theme,
       toggleTheme,
       toasts,

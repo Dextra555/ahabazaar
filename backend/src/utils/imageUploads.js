@@ -62,7 +62,7 @@ const uploadImagesMiddleware = multer({
 }).array('images', MAX_IMAGE_FILES)
 
 function getPublicImageUrl(filename) {
-  return `/uploads/catalog/${filename}`
+  return `/api/uploads/catalog/${filename}`
 }
 
 module.exports = {

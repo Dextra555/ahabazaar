@@ -15,23 +15,28 @@ function CustomerLayout({
   const searchQuery = controlledSearchQuery ?? localSearchQuery
   const onSearchQueryChange = controlledSearchChange ?? setLocalSearchQuery
 
-  function searchProducts(query) {
+  function searchProducts(query, categorySlug) {
     if (onSearch) {
-      onSearch(query)
+      onSearch(query, categorySlug)
       return
     }
-    const search = query.trim()
-    navigate(search ? `/products?search=${encodeURIComponent(search)}` : '/products')
+    const params = new URLSearchParams()
+    if (query.trim()) params.set('search', query.trim())
+    if (categorySlug) params.set('category', categorySlug)
+    const queryString = params.toString()
+    navigate(queryString ? `/products?${queryString}` : '/products')
   }
 
   return (
     <>
-      <Header
-        onSearch={searchProducts}
-        searchQuery={searchQuery}
-        onSearchQueryChange={onSearchQueryChange}
-      />
-      <Navigation />
+      <div className="storefront-chrome">
+        <Header
+          onSearch={searchProducts}
+          searchQuery={searchQuery}
+          onSearchQueryChange={onSearchQueryChange}
+        />
+        <Navigation />
+      </div>
       {children}
       <Footer />
     </>

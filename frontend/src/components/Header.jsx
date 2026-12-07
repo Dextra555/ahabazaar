@@ -11,6 +11,8 @@ import {
   X,
 } from 'lucide-react'
 import { apiGet } from '../services/api.js'
+import { Link } from 'react-router-dom'
+import useApiResource from '../hooks/useApiResource.js'
 import { useStore } from '../store.jsx'
 
 const currencyFormatter = new Intl.NumberFormat('en-GB', {
@@ -18,13 +20,7 @@ const currencyFormatter = new Intl.NumberFormat('en-GB', {
   currency: 'GBP',
 })
 
-const announcements = [
-  'Free delivery over £50 across the UK, including the Channel Islands',
-  'New festive arrivals — shop Christmas gifts today',
-  'Rated 4.69 / 5 by 1,355+ happy customers',
-]
-
-function SearchSuggestions({ query, onApply, onClose }) {
+function SearchSuggestions({ query, category, onApply, onClose }) {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(false)
 
@@ -38,8 +34,13 @@ function SearchSuggestions({ query, onApply, onClose }) {
     const timer = setTimeout(async () => {
       setLoading(true)
       try {
+        const params = new URLSearchParams({
+          search: query.trim(),
+          limit: '6',
+        })
+        if (category) params.set('category', category)
         const result = await apiGet(
-          `/products?search=${encodeURIComponent(query.trim())}&limit=6`,
+          `/products?${params.toString()}`,
           { signal: controller.signal },
         )
         setProducts(result.data || [])
@@ -55,7 +56,7 @@ function SearchSuggestions({ query, onApply, onClose }) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [query])
+  }, [category, query])
 
   useEffect(() => {
     function handleKey(event) {
@@ -108,23 +109,48 @@ function SearchSuggestions({ query, onApply, onClose }) {
   )
 }
 
-function Header({ onSearch, searchQuery, onSearchQueryChange }) {
+function Header({
+  onSearch,
+  searchQuery,
+  onSearchQueryChange,
+  campaign,
+  searchCategorySlug,
+  onSearchCategoryChange,
+}) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [suggestionsOpen, setSuggestionsOpen] = useState(false)
   const [announcementIndex, setAnnouncementIndex] = useState(0)
   const searchWrapRef = useRef(null)
+  const mobileSearchWrapRef = useRef(null)
+  const [localSearchCategory, setLocalSearchCategory] = useState('')
+  const searchCategory = searchCategorySlug ?? localSearchCategory
   const { cartCount, cartTotal, setCartOpen, wishlist, theme, toggleTheme } = useStore()
+  const { data: searchCategories } = useApiResource('/categories?limit=100')
+  const announcements = campaign
+    ? [
+        `${campaign.name} is on now${campaign.offerLabel ? ` — ${campaign.offerLabel}` : ''}`,
+        'Free UK delivery over £50',
+        'Rated 4.69 / 5 by 1,355+ happy customers',
+      ]
+    : [
+        'Free delivery over £50 across the UK, including the Channel Islands',
+        'Discover seasonal collections and new arrivals',
+        'Rated 4.69 / 5 by 1,355+ happy customers',
+      ]
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setAnnouncementIndex((current) => (current + 1) % announcements.length)
+      setAnnouncementIndex((current) => (current + 1) % 3)
     }, 4000)
     return () => window.clearInterval(timer)
   }, [])
 
   useEffect(() => {
     function handleOutsideClick(event) {
-      if (searchWrapRef.current && !searchWrapRef.current.contains(event.target)) {
+      if (
+        !searchWrapRef.current?.contains(event.target) &&
+        !mobileSearchWrapRef.current?.contains(event.target)
+      ) {
         setSuggestionsOpen(false)
       }
     }
@@ -134,14 +160,22 @@ function Header({ onSearch, searchQuery, onSearchQueryChange }) {
 
   function submitSearch(event) {
     event.preventDefault()
-    onSearch(searchQuery)
+    onSearch(searchQuery, searchCategory)
     setSuggestionsOpen(false)
     setMenuOpen(false)
   }
 
   function applySuggestion(value) {
     onSearchQueryChange(value)
-    onSearch(value)
+    onSearch(value, searchCategory)
+  }
+
+  function updateSearchCategory(value) {
+    if (onSearchCategoryChange) {
+      onSearchCategoryChange(value)
+    } else {
+      setLocalSearchCategory(value)
+    }
   }
 
   return (
@@ -170,16 +204,32 @@ function Header({ onSearch, searchQuery, onSearchQueryChange }) {
           />
         </a>
 
-        <a className="deliver-to" href="#top-categories" aria-label="Delivery location">
+        <div className="deliver-to" aria-label="Delivery available across the United Kingdom">
           <MapPin size={17} aria-hidden="true" />
           <span>
             <span className="deliver-top">Deliver to</span>
             <strong className="deliver-location">United Kingdom</strong>
           </span>
-        </a>
+        </div>
 
         <div className="header-search-wrap" ref={searchWrapRef}>
           <form className="site-search" role="search" onSubmit={submitSearch}>
+            <label className="visually-hidden" htmlFor="site-search-category">
+              Search category
+            </label>
+            <select
+              id="site-search-category"
+              aria-label="Search category"
+              value={searchCategory}
+              onChange={(event) => updateSearchCategory(event.target.value)}
+            >
+              <option value="">All departments</option>
+              {searchCategories.map((category) => (
+                <option key={category.id} value={category.slug}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
             <label className="visually-hidden" htmlFor="site-search-input">
               Search products
             </label>
@@ -199,6 +249,7 @@ function Header({ onSearch, searchQuery, onSearchQueryChange }) {
           {suggestionsOpen && searchQuery && searchQuery.trim().length >= 2 && (
             <SearchSuggestions
               query={searchQuery}
+              category={searchCategory}
               onApply={applySuggestion}
               onClose={() => setSuggestionsOpen(false)}
             />
@@ -215,13 +266,10 @@ function Header({ onSearch, searchQuery, onSearchQueryChange }) {
             {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
           </button>
 
-          <button
+          <Link
             className="header-action header-action-button"
-            type="button"
+            to="/wishlist"
             aria-label={`Wishlist, ${wishlist.length} saved items`}
-            onClick={() =>
-              document.getElementById('wishlist-drawer-slot')?.scrollIntoView({ behavior: 'smooth' })
-            }
           >
             <span className="basket-icon-wrap">
               <Heart size={20} aria-hidden="true" />
@@ -231,18 +279,16 @@ function Header({ onSearch, searchQuery, onSearchQueryChange }) {
                 </span>
               )}
             </span>
-          </button>
+          </Link>
 
-          <a
+          <Link
             className="header-action"
-            href="https://www.ahabazaar.co.uk/my-account/"
-            target="_blank"
-            rel="noreferrer"
+            to="/account"
             aria-label="Sign in to Aha Bazaar"
           >
             <UserRound size={20} aria-hidden="true" />
             <span>Account</span>
-          </a>
+          </Link>
 
           <button
             className="header-action basket-action header-action-button"
@@ -261,8 +307,27 @@ function Header({ onSearch, searchQuery, onSearchQueryChange }) {
         </div>
       </div>
 
-      <div className={`mobile-search-wrap ${menuOpen ? 'is-visible' : ''}`}>
+      <div
+        className={`mobile-search-wrap ${menuOpen ? 'is-visible' : ''}`}
+        ref={mobileSearchWrapRef}
+      >
         <form className="site-search" role="search" onSubmit={submitSearch}>
+          <label className="visually-hidden" htmlFor="mobile-search-category">
+            Search category
+          </label>
+          <select
+            id="mobile-search-category"
+            aria-label="Search category"
+            value={searchCategory}
+            onChange={(event) => updateSearchCategory(event.target.value)}
+          >
+            <option value="">All</option>
+            {searchCategories.map((category) => (
+              <option key={category.id} value={category.slug}>
+                {category.name}
+              </option>
+            ))}
+          </select>
           <label className="visually-hidden" htmlFor="mobile-search-input">
             Search products
           </label>
@@ -272,28 +337,46 @@ function Header({ onSearch, searchQuery, onSearchQueryChange }) {
             placeholder="Search groceries and more"
             value={searchQuery}
             onChange={(event) => onSearchQueryChange(event.target.value)}
+            onFocus={() => setSuggestionsOpen(true)}
           />
           <button type="submit" aria-label="Search">
             <Search size={19} aria-hidden="true" />
           </button>
         </form>
+        {suggestionsOpen && searchQuery && searchQuery.trim().length >= 2 && (
+          <SearchSuggestions
+            query={searchQuery}
+            category={searchCategory}
+            onApply={applySuggestion}
+            onClose={() => setSuggestionsOpen(false)}
+          />
+        )}
       </div>
 
       <div className="mobile-menu-slot" data-open={menuOpen}>
         {menuOpen && (
           <nav className="mobile-quick-links" aria-label="Quick links">
-            <a href="#top-categories" onClick={() => setMenuOpen(false)}>
-              Shop categories
-            </a>
-            <a href="#sale" onClick={() => setMenuOpen(false)}>
-              Offers
-            </a>
-            <a href="#daily-essentials" onClick={() => setMenuOpen(false)}>
-              Daily essentials
-            </a>
-            <a href="#vegetables" onClick={() => setMenuOpen(false)}>
-              Vegetables
-            </a>
+            <Link to="/categories" onClick={() => setMenuOpen(false)}>
+              All categories
+            </Link>
+            <Link to="/products?onSale=true" onClick={() => setMenuOpen(false)}>
+              Featured offers
+            </Link>
+            <Link to="/#seasonal-edit" onClick={() => setMenuOpen(false)}>
+              Seasonal edit
+            </Link>
+            <Link to="/products/new-arrivals" onClick={() => setMenuOpen(false)}>
+              New arrivals
+            </Link>
+            {searchCategories.slice(0, 4).map((category) => (
+              <Link
+                key={category.id}
+                to={`/categories/${encodeURIComponent(category.slug)}`}
+                onClick={() => setMenuOpen(false)}
+              >
+                {category.name}
+              </Link>
+            ))}
           </nav>
         )}
       </div>

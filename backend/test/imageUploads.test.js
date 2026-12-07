@@ -1,9 +1,17 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const {
+  getPublicImageUrl,
   identifyImageFormat,
   validateImageContent,
 } = require('../src/utils/imageUploads')
+
+test('uploaded images use the proxied API path', () => {
+  assert.equal(
+    getPublicImageUrl('campaign-banner.webp'),
+    '/api/uploads/catalog/campaign-banner.webp',
+  )
+})
 
 test('image uploads recognize JPEG, PNG, and WEBP content signatures', () => {
   assert.deepEqual(

@@ -1,12 +1,21 @@
 import { useEffect, useRef } from 'react'
-import { ArrowRight, Minus, Plus, ShoppingBasket, Trash2, X } from 'lucide-react'
+import { ArrowRight, Heart, Minus, Plus, ShoppingBasket, Trash2, X } from 'lucide-react'
 import { useStore } from '../store.jsx'
 
 const fmt = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
+const freeDeliveryThreshold = 50
 
 export default function CartDrawer() {
-  const { cart, cartTotal, cartOpen, setCartOpen, removeFromCart, setQuantity } =
-    useStore()
+  const {
+    cart,
+    cartTotal,
+    cartOpen,
+    setCartOpen,
+    removeFromCart,
+    setQuantity,
+    isWishlisted,
+    toggleWishlist,
+  } = useStore()
   const panelRef = useRef(null)
 
   useEffect(() => {
@@ -66,48 +75,65 @@ export default function CartDrawer() {
             </div>
           ) : (
             <ul className="cart-list">
-              {cart.map((item) => (
-                <li className="cart-item" key={item.id}>
-                  <div className="cart-item-thumb">
-                    {item.imageUrl ? (
-                      <img src={item.imageUrl} alt={item.name} loading="lazy" />
-                    ) : (
-                      <ShoppingBasket size={22} aria-hidden="true" />
-                    )}
-                  </div>
-                  <div className="cart-item-info">
-                    <p className="cart-item-name">{item.name}</p>
-                    <p className="cart-item-price">
-                      {item.price != null ? fmt.format(item.price) : 'Price unavailable'}
-                    </p>
-                    <div className="cart-qty">
+              {cart.map((item) => {
+                const isSaved = isWishlisted(item.id)
+                return (
+                  <li className="cart-item" key={item.id}>
+                    <div className="cart-item-thumb">
+                      {item.imageUrl ? (
+                        <img src={item.imageUrl} alt={item.name} loading="lazy" />
+                      ) : (
+                        <ShoppingBasket size={22} aria-hidden="true" />
+                      )}
+                    </div>
+                    <div className="cart-item-info">
+                      <p className="cart-item-name">{item.name}</p>
+                      <p className="cart-item-price">
+                        {item.price != null ? fmt.format(item.price) : 'Price unavailable'}
+                      </p>
+                      <div className="cart-qty">
+                        <button
+                          type="button"
+                          aria-label="Decrease quantity"
+                          onClick={() => setQuantity(item.id, item.quantity - 1)}
+                        >
+                          <Minus size={12} />
+                        </button>
+                        <span>{item.quantity}</span>
+                        <button
+                          type="button"
+                          aria-label="Increase quantity"
+                          onClick={() => setQuantity(item.id, item.quantity + 1)}
+                        >
+                          <Plus size={12} />
+                        </button>
+                      </div>
                       <button
+                        className={`cart-item-save ${isSaved ? 'is-saved' : ''}`}
                         type="button"
-                        aria-label="Decrease quantity"
-                        onClick={() => setQuantity(item.id, item.quantity - 1)}
+                        aria-label={
+                          isSaved
+                            ? `Remove ${item.name} from wishlist`
+                            : `Save ${item.name} for later`
+                        }
+                        aria-pressed={isSaved}
+                        onClick={() => toggleWishlist(item)}
                       >
-                        <Minus size={12} />
-                      </button>
-                      <span>{item.quantity}</span>
-                      <button
-                        type="button"
-                        aria-label="Increase quantity"
-                        onClick={() => setQuantity(item.id, item.quantity + 1)}
-                      >
-                        <Plus size={12} />
+                        <Heart size={14} fill={isSaved ? 'currentColor' : 'none'} />
+                        {isSaved ? 'Saved' : 'Save for later'}
                       </button>
                     </div>
-                  </div>
-                  <button
-                    className="cart-remove"
-                    type="button"
-                    aria-label={`Remove ${item.name}`}
-                    onClick={() => removeFromCart(item.id)}
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </li>
-              ))}
+                    <button
+                      className="cart-remove"
+                      type="button"
+                      aria-label={`Remove ${item.name}`}
+                      onClick={() => removeFromCart(item.id)}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </li>
+                )
+              })}
             </ul>
           )}
         </div>
@@ -118,15 +144,22 @@ export default function CartDrawer() {
               <span>Subtotal</span>
               <strong>{fmt.format(cartTotal)}</strong>
             </div>
-            {cartTotal < 50 && (
-              <p className="drawer-free-delivery">
-                Add {fmt.format(50 - cartTotal)} more for free delivery
-              </p>
-            )}
-            <div className="drawer-free-bar">
+            <p className="drawer-free-delivery" role="status">
+              {cartTotal >= freeDeliveryThreshold
+                ? 'Your basket qualifies for free UK delivery.'
+                : `You’re ${fmt.format(freeDeliveryThreshold - cartTotal)} away from free UK delivery.`}
+            </p>
+            <div
+              className="drawer-free-bar"
+              role="progressbar"
+              aria-label="Free delivery progress"
+              aria-valuemin={0}
+              aria-valuemax={freeDeliveryThreshold}
+              aria-valuenow={Math.min(cartTotal, freeDeliveryThreshold)}
+            >
               <div
                 className="drawer-free-fill"
-                style={{ width: `${Math.min((cartTotal / 50) * 100, 100)}%` }}
+                style={{ width: `${Math.min((cartTotal / freeDeliveryThreshold) * 100, 100)}%` }}
               />
             </div>
             <a

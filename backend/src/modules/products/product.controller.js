@@ -4,6 +4,7 @@ const {
   pagination,
   parseProductQuery,
 } = require('../../utils/catalogQuery')
+const { findActiveCampaign } = require('../campaigns/campaign.controller')
 
 const productRelations = {
   images: {
@@ -219,7 +220,7 @@ function sortProducts(products, sort) {
 
 async function listProducts(req, res, options = {}) {
   const filters = parseProductQuery(
-    req.query,
+    options.query || req.query,
     options.bestSelling ? 'best_selling' : 'newest',
   )
   const where = buildProductWhere(filters, {
@@ -282,6 +283,43 @@ async function getProducts(req, res) {
   await listProducts(req, res)
 }
 
+async function getCategoryProducts(req, res) {
+  await listProducts(req, res, {
+    query: { ...req.query, category: req.params.slug },
+  })
+}
+
+async function getActiveCampaignProducts(req, res) {
+  const campaign = await findActiveCampaign()
+  const productIds = campaign?.products.map(({ productId }) => productId) || []
+  const filters = parseProductQuery(req.query)
+  const total = productIds.length
+  const start = (filters.page - 1) * filters.limit
+  const pageIds = productIds.slice(start, start + filters.limit)
+
+  if (pageIds.length === 0) {
+    return res.json({
+      data: [],
+      pagination: pagination(filters.page, filters.limit, total),
+    })
+  }
+
+  const records = await prisma.product.findMany({
+    where: { id: { in: pageIds }, status: 'ACTIVE' },
+    include: productRelations,
+  })
+  const recordsById = new Map(records.map((product) => [product.id, product]))
+  const products = pageIds
+    .map((id) => recordsById.get(id))
+    .filter(Boolean)
+    .map(mapProduct)
+
+  res.json({
+    data: products,
+    pagination: pagination(filters.page, filters.limit, total),
+  })
+}
+
 async function getFeaturedProducts(req, res) {
   await listProducts(req, res, { featuredOnly: true })
 }
@@ -316,6 +354,8 @@ async function getProductById(req, res) {
 
 module.exports = {
   getBestSellingProducts,
+  getCategoryProducts,
+  getActiveCampaignProducts,
   getFeaturedProducts,
   getNewArrivals,
   getProductById,
