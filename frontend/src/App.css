@@ -1021,7 +1021,7 @@ main {
 .product-image-link {
   display: grid;
   width: 100%;
-  aspect-ratio: 1 / 0.85;
+  aspect-ratio: 1;
   place-items: center;
   overflow: hidden;
   color: inherit;

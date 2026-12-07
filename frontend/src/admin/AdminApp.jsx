@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, LogOut, Plus, Search, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { apiRequest } from '../services/api.js'
+import { apiRequest, apiUploadImage, resolveMediaUrl } from '../services/api.js'
+import AdminLayout from './AdminLayout.jsx'
 import CampaignManager from './CampaignManager.jsx'
+import ImageUploadField from './ImageUploadField.jsx'
 import './Admin.css'
 
 const blankVariant = () => ({
@@ -23,7 +25,8 @@ const blankProduct = () => ({
   status: 'DRAFT',
   isFeatured: false,
   categoryIds: [],
-  imageUrlsText: '',
+  images: [],
+  primaryImageId: '',
   variants: [blankVariant()],
 })
 
@@ -39,6 +42,33 @@ const blankCategory = () => ({
 
 function getErrorMessage(error) {
   return error instanceof Error ? error.message : 'Something went wrong.'
+}
+
+function getUploadedImageFilename(url) {
+  const pathname = new URL(url, window.location.origin).pathname
+  const match =
+    /^\/api\/uploads\/catalog\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png|webp))$/i.exec(
+      pathname,
+    )
+  return match?.[1] || null
+}
+
+async function deleteUploadedImages(urls) {
+  const failures = []
+  for (const url of new Set(urls)) {
+    const filename = getUploadedImageFilename(url)
+    if (!filename) continue
+    try {
+      await apiRequest(`/admin/images/${encodeURIComponent(filename)}`, {
+        method: 'DELETE',
+      })
+    } catch (error) {
+      failures.push(`${filename}: ${getErrorMessage(error)}`)
+    }
+  }
+  if (failures.length) {
+    throw new Error(`Image cleanup failed: ${failures.join('; ')}`)
+  }
 }
 
 async function getAllCategories() {
@@ -79,6 +109,21 @@ function ProductEditor({
   async function submit(event) {
     event.preventDefault()
     setError('')
+    if (
+      form.variants.some(
+        (variant) =>
+          variant.compareAtPrice !== '' &&
+          Number(variant.compareAtPrice) < Number(variant.price),
+      )
+    ) {
+      setError('Regular price must be greater than or equal to the sale price.')
+      return
+    }
+    const skus = form.variants.map((variant) => variant.sku.trim().toLowerCase())
+    if (new Set(skus).size !== skus.length) {
+      setError('Each product variant must have a unique SKU.')
+      return
+    }
     const body = {
       name: form.name,
       slug: form.slug,
@@ -87,10 +132,8 @@ function ProductEditor({
       status: form.status,
       isFeatured: form.isFeatured,
       categoryIds: form.categoryIds,
-      imageUrls: form.imageUrlsText
-        .split(/\r?\n/)
-        .map((url) => url.trim())
-        .filter(Boolean),
+      images: form.images,
+      primaryImageId: form.primaryImageId,
       variants: form.variants.map((variant) => ({
         ...variant,
         price: variant.price === '' ? '' : Number(variant.price),
@@ -147,10 +190,22 @@ function ProductEditor({
           Description
           <textarea value={form.description || ''} onChange={(event) => updateField('description', event.target.value)} rows={4} />
         </label>
-        <label className="admin-full-width">
-          Product image URLs
-          <textarea value={form.imageUrlsText} onChange={(event) => updateField('imageUrlsText', event.target.value)} rows={3} placeholder="One public image URL per line" />
-        </label>
+        <div className="admin-full-width">
+          <ImageUploadField
+            label="Product images"
+            images={form.images}
+            primaryImageId={form.primaryImageId}
+            onPrimaryChange={(primaryImageId) => updateField('primaryImageId', primaryImageId)}
+            onFilesChange={(images) => updateField('images', images)}
+            onRemoveImage={(image) =>
+              updateField(
+                'images',
+                form.images.filter((entry) => entry.id !== image.id),
+              )
+            }
+            disabled={saving}
+          />
+        </div>
       </div>
 
       <fieldset className="admin-fieldset">
@@ -191,11 +246,11 @@ function ProductEditor({
               <input value={variant.sku} onChange={(event) => updateVariant(index, 'sku', event.target.value)} required maxLength={100} />
             </label>
             <label>
-              Price (£)
+              Sale price (£)
               <input type="number" min="0" step="0.01" value={variant.price} onChange={(event) => updateVariant(index, 'price', event.target.value)} required />
             </label>
             <label>
-              Compare-at (£)
+              Regular price (£)
               <input type="number" min="0" step="0.01" value={variant.compareAtPrice ?? ''} onChange={(event) => updateVariant(index, 'compareAtPrice', event.target.value)} />
             </label>
             <label>
@@ -332,13 +387,15 @@ function AdminApp() {
   const [pagination, setPagination] = useState(null)
   const [searchText, setSearchText] = useState('')
   const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
   const [editingProduct, setEditingProduct] = useState(null)
   const [editingCategory, setEditingCategory] = useState(null)
   const [notice, setNotice] = useState('')
   const [loadError, setLoadError] = useState({ key: null, message: '' })
   const [categoryLoadError, setCategoryLoadError] = useState('')
-  const requestKey = `${admin?.id || ''}:${tab}:${page}:${search}:${refreshKey}`
+  const requestKey = `${admin?.id || ''}:${tab}:${page}:${search}:${tab === 'products' ? `${statusFilter}:${categoryFilter}` : ''}:${refreshKey}`
   const loading = Boolean(admin) && loadedRequestKey !== requestKey
   const visibleLoadError =
     loadError.key === requestKey ? loadError.message : ''
@@ -384,6 +441,8 @@ function AdminApp() {
     let active = true
     const params = new URLSearchParams({ page: String(page), limit: '20' })
     if (search) params.set('search', search)
+    if (tab === 'products' && statusFilter) params.set('status', statusFilter)
+    if (tab === 'products' && categoryFilter) params.set('categoryId', categoryFilter)
     apiRequest(`/admin/${tab}?${params}`)
       .then(({ data, pagination: pageInfo }) => {
         if (active) {
@@ -401,10 +460,18 @@ function AdminApp() {
     return () => {
       active = false
     }
-  }, [admin, requestKey, tab, page, search])
+  }, [admin, requestKey, tab, page, search, statusFilter, categoryFilter])
   const isEditing = Boolean(editingProduct || editingCategory)
   const pageTitle =
     tab === 'products' ? 'Products' : tab === 'categories' ? 'Categories' : 'Campaigns'
+
+  function changeTab(nextTab) {
+    setTab(nextTab)
+    if (nextTab !== 'campaigns') setPage(1)
+    setNotice('')
+    setEditingCategory(null)
+    setEditingProduct(null)
+  }
 
   async function submitLogin(event) {
     event.preventDefault()
@@ -432,19 +499,62 @@ function AdminApp() {
 
   async function saveProduct(body) {
     setSaving(true)
+    const uploadedUrls = []
+    let persisted = false
+    const isUpdate = Boolean(editingProduct?.id)
     try {
+      const uploadedById = new Map()
+      for (const image of body.images) {
+        if (!image.file) continue
+        const url = await apiUploadImage(image.file)
+        uploadedUrls.push(url)
+        uploadedById.set(image.id, url)
+      }
+
+      const images = body.images.map((image) => ({
+        id: image.id,
+        url: uploadedById.get(image.id) || image.url,
+      }))
+      const primaryIndex = images.findIndex((image) => image.id === body.primaryImageId)
+      if (primaryIndex > 0) {
+        images.unshift(images.splice(primaryIndex, 1)[0])
+      }
+      const { images: _images, primaryImageId: _primaryImageId, ...productBody } = body
       await apiRequest(
-        editingProduct
+        isUpdate
           ? `/admin/products/${editingProduct.id}`
           : '/admin/products',
         {
-          method: editingProduct ? 'PUT' : 'POST',
-          body,
+          method: isUpdate ? 'PUT' : 'POST',
+          body: { ...productBody, imageUrls: images.map((image) => image.url) },
         },
       )
+      persisted = true
       setEditingProduct(null)
       setNotice('Product saved. Active products are available to the customer homepage.')
       setRefreshKey((key) => key + 1)
+      if (isUpdate) {
+        const oldUrls = editingProduct.images.map((image) => image.url)
+        const retainedUrls = new Set(images.map((image) => image.url))
+        try {
+          await deleteUploadedImages(oldUrls.filter((url) => !retainedUrls.has(url)))
+        } catch (cleanupError) {
+          setNotice(
+            `Product saved, but old image cleanup failed: ${getErrorMessage(cleanupError)}`,
+          )
+        }
+      }
+    } catch (error) {
+      if (!persisted && uploadedUrls.length) {
+        try {
+          await deleteUploadedImages(uploadedUrls)
+        } catch (cleanupError) {
+          throw new Error(
+            `${getErrorMessage(error)} ${getErrorMessage(cleanupError)}`,
+          )
+        }
+      }
+      throw error
     } finally {
       setSaving(false)
     }
@@ -452,13 +562,14 @@ function AdminApp() {
 
   async function saveCategory(body) {
     setSaving(true)
+    const isUpdate = Boolean(editingCategory?.id)
     try {
       await apiRequest(
-        editingCategory
+        isUpdate
           ? `/admin/categories/${editingCategory.id}`
           : '/admin/categories',
         {
-          method: editingCategory ? 'PUT' : 'POST',
+          method: isUpdate ? 'PUT' : 'POST',
           body,
         },
       )
@@ -491,7 +602,8 @@ function AdminApp() {
     setEditingProduct({
       ...record,
       categoryIds: record.categories.map((category) => category.id),
-      imageUrlsText: record.images.map((image) => image.url).join('\n'),
+      images: record.images.map((image) => ({ ...image })),
+      primaryImageId: record.images.find((image) => image.isPrimary)?.id || record.images[0]?.id || '',
       variants: record.variants.map((variant) => ({
         ...variant,
         price: String(variant.price ?? ''),
@@ -534,6 +646,7 @@ function AdminApp() {
   }
 
   return (
+    <AdminLayout activeTab={tab} onSelectTab={changeTab}>
     <main className="admin-screen admin-dashboard">
       <header className="admin-topbar">
         <div>
@@ -548,9 +661,9 @@ function AdminApp() {
       </header>
 
       <nav className="admin-tabs" aria-label="Catalog management">
-        <button className={tab === 'products' ? 'is-active' : ''} type="button" onClick={() => { setTab('products'); setPage(1); setNotice(''); setEditingCategory(null); setEditingProduct(null) }}>Products</button>
-        <button className={tab === 'categories' ? 'is-active' : ''} type="button" onClick={() => { setTab('categories'); setPage(1); setNotice(''); setEditingCategory(null); setEditingProduct(null) }}>Categories</button>
-        <button className={tab === 'campaigns' ? 'is-active' : ''} type="button" onClick={() => { setTab('campaigns'); setNotice(''); setEditingCategory(null); setEditingProduct(null) }}>Homepage campaigns</button>
+        <button className={tab === 'products' ? 'is-active' : ''} type="button" onClick={() => changeTab('products')}>Products</button>
+        <button className={tab === 'categories' ? 'is-active' : ''} type="button" onClick={() => changeTab('categories')}>Categories</button>
+        <button className={tab === 'campaigns' ? 'is-active' : ''} type="button" onClick={() => changeTab('campaigns')}>Homepage campaigns</button>
       </nav>
 
       {notice && <p className="admin-notice" role="status">{notice}</p>}
@@ -594,7 +707,7 @@ function AdminApp() {
           </div>
 
           <form
-            className="admin-search"
+            className={`admin-search${tab === 'products' ? ' admin-product-filters' : ''}`}
             onSubmit={(event) => {
               event.preventDefault()
               setPage(1)
@@ -603,6 +716,36 @@ function AdminApp() {
           >
             <Search size={17} aria-hidden="true" />
             <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder={`Search ${tab}`} />
+            {tab === 'products' && (
+              <>
+                <select
+                  aria-label="Filter products by status"
+                  value={statusFilter}
+                  onChange={(event) => {
+                    setPage(1)
+                    setStatusFilter(event.target.value)
+                  }}
+                >
+                  <option value="">All statuses</option>
+                  <option value="DRAFT">Draft</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="ARCHIVED">Archived</option>
+                </select>
+                <select
+                  aria-label="Filter products by category"
+                  value={categoryFilter}
+                  onChange={(event) => {
+                    setPage(1)
+                    setCategoryFilter(event.target.value)
+                  }}
+                >
+                  <option value="">All categories</option>
+                  {categories.map((category) => (
+                    <option value={category.id} key={category.id}>{category.name}</option>
+                  ))}
+                </select>
+              </>
+            )}
             <button className="admin-secondary-button" type="submit">Search</button>
           </form>
 
@@ -625,7 +768,7 @@ function AdminApp() {
                         <>
                           <td>
                             <div className="admin-product-cell">
-                              {record.imageUrl && <img src={record.imageUrl} alt="" loading="lazy" />}
+                              {record.imageUrl && <img src={resolveMediaUrl(record.imageUrl)} alt="" loading="lazy" />}
                               <div><strong>{record.name}</strong><small>{record.brand || record.slug}</small></div>
                             </div>
                           </td>
@@ -667,6 +810,7 @@ function AdminApp() {
         </>
       )}
     </main>
+    </AdminLayout>
   )
 }
 

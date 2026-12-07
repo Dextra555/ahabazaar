@@ -1,5 +1,6 @@
 const { prisma } = require('../../config/database')
 const { mapOrder } = require('./order.controller')
+const { assertOrderStatusTransition } = require('./orderStatus')
 
 const orderStatuses = new Set([
   'PENDING',
@@ -10,16 +11,6 @@ const orderStatuses = new Set([
   'CANCELLED',
   'REFUNDED',
 ])
-
-const transitions = {
-  PENDING: new Set(['CONFIRMED', 'CANCELLED']),
-  CONFIRMED: new Set(['PROCESSING', 'CANCELLED']),
-  PROCESSING: new Set(['SHIPPED', 'CANCELLED']),
-  SHIPPED: new Set(['DELIVERED']),
-  DELIVERED: new Set(['REFUNDED']),
-  CANCELLED: new Set(),
-  REFUNDED: new Set(),
-}
 
 function invalid(message, statusCode = 400) {
   const error = new Error(message)
@@ -115,18 +106,7 @@ async function updateAdminOrderStatus(req, res) {
       include: { items: true },
     })
     if (!order) throw invalid('Order not found.', 404)
-    if (!transitions[order.status].has(nextStatus)) {
-      throw invalid(`Order cannot move from ${order.status} to ${nextStatus}.`, 409)
-    }
-    if (
-      ['PROCESSING', 'SHIPPED', 'DELIVERED'].includes(nextStatus) &&
-      order.paymentStatus !== 'CAPTURED'
-    ) {
-      throw invalid('This order cannot be fulfilled until payment has been captured.', 409)
-    }
-    if (nextStatus === 'REFUNDED' && order.paymentStatus !== 'CAPTURED') {
-      throw invalid('A refund cannot be recorded because this order has no captured payment.', 409)
-    }
+    assertOrderStatusTransition(order, nextStatus)
 
     if (nextStatus === 'CANCELLED' || nextStatus === 'SHIPPED') {
       for (const item of order.items) {

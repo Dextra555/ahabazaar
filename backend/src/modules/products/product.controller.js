@@ -333,13 +333,16 @@ async function getBestSellingProducts(req, res) {
 }
 
 async function getProductById(req, res) {
-  const id = req.params.id.trim()
-  if (!id || id.length > 30) {
-    throw invalidQuery('Product id must contain between 1 and 30 characters.')
+  const identifier = req.params.id.trim()
+  if (!identifier || identifier.length > 191) {
+    throw invalidQuery('Product id or slug must contain between 1 and 191 characters.')
   }
 
   const product = await prisma.product.findFirst({
-    where: { id, status: 'ACTIVE' },
+    where: {
+      status: 'ACTIVE',
+      OR: [{ id: identifier }, { slug: identifier }],
+    },
     include: productRelations,
   })
 

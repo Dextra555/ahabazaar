@@ -118,6 +118,16 @@ async function updateVariant(transaction, productId, variant) {
   })
   if (!existing) throw invalid('A variant id does not belong to this product.')
 
+  if (stockOnHand !== undefined && stockOnHand !== null) {
+    const inventory = await transaction.inventory.findUnique({
+      where: { variantId: id },
+      select: { reservedQuantity: true },
+    })
+    if (inventory && stockOnHand < inventory.reservedQuantity) {
+      throw invalid('Stock quantity cannot be lower than units currently reserved.')
+    }
+  }
+
   await transaction.productVariant.update({
     where: { id },
     data: variantFields,
@@ -198,8 +208,10 @@ async function listProducts(req, res) {
   if (search) {
     where.OR = [
       { name: { contains: search } },
+      { slug: { contains: search } },
       { brand: { contains: search } },
       { description: { contains: search } },
+      { variants: { some: { sku: { contains: search } } } },
     ]
   }
   if (req.query.status !== undefined) {
@@ -207,6 +219,16 @@ async function listProducts(req, res) {
       throw invalid('status must be DRAFT, ACTIVE, or ARCHIVED.')
     }
     where.status = req.query.status
+  }
+  if (req.query.categoryId !== undefined) {
+    const categoryId =
+      typeof req.query.categoryId === 'string'
+        ? req.query.categoryId.trim()
+        : ''
+    if (!categoryId || categoryId.length > 30) {
+      throw invalid('categoryId must be a valid category identifier.')
+    }
+    where.categories = { some: { categoryId } }
   }
 
   const skip = (page - 1) * limit
@@ -258,13 +280,6 @@ async function updateProduct(req, res) {
     ...fields
   } = input
   if (categoryIds) await assertCategoryIds(categoryIds)
-  if (
-    variants &&
-    (input.status || existing.status) === 'ACTIVE' &&
-    !variants.some((variant) => variant.isActive)
-  ) {
-    throw invalid('An active product must have at least one active variant.')
-  }
   const product = await prisma.$transaction(async (transaction) => {
     await transaction.product.update({
       where: { id: req.params.id },
@@ -310,6 +325,15 @@ async function updateProduct(req, res) {
         } else {
           await createVariant(transaction, req.params.id, variant)
         }
+      }
+    }
+
+    if ((input.status || existing.status) === 'ACTIVE') {
+      const activeVariantCount = await transaction.productVariant.count({
+        where: { productId: req.params.id, isActive: true },
+      })
+      if (!activeVariantCount) {
+        throw invalid('An active product must have at least one active variant.')
       }
     }
 
