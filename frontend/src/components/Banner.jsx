@@ -1,6 +1,6 @@
-function Banner({ image, alt, href, label, variant = '' }) {
+function Banner({ image, alt, href, label, variant = '', loading = 'lazy' }) {
   const content = (
-    <img className="banner-image" src={image} alt={alt} loading="lazy" />
+    <img className="banner-image" src={image} alt={alt} loading={loading} />
   )
 
   if (!href) {

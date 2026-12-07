@@ -1,5 +1,10 @@
 const express = require('express')
 const {
+  deleteUploadedImage,
+  uploadImages,
+} = require('../modules/admin/imageUpload.controller')
+const { uploadImagesMiddleware } = require('../utils/imageUploads')
+const {
   archiveCategory,
   archiveProduct,
   createCategory,
@@ -12,6 +17,9 @@ const {
 } = require('../modules/admin/catalog.controller')
 
 const router = express.Router()
+
+router.post('/images', uploadImagesMiddleware, uploadImages)
+router.delete('/images/:filename', deleteUploadedImage)
 
 router.get('/products', listProducts)
 router.post('/products', createProduct)

@@ -1,13 +1,17 @@
 import { useState } from 'react'
 import {
   Check,
+  GitCompareArrows,
   Eye,
   Heart,
+  Minus,
   Package,
+  Plus,
   ShoppingBasket,
   Star,
   Truck,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useStore } from '../store.jsx'
 import QuickView from './QuickView.jsx'
 
@@ -41,7 +45,15 @@ function ProductCard({ product }) {
   const [failedImageUrl, setFailedImageUrl] = useState(null)
   const [added, setAdded] = useState(false)
   const [quickViewOpen, setQuickViewOpen] = useState(false)
-  const { addToCart, toggleWishlist, isWishlisted, trackView } = useStore()
+  const [quantity, setQuantity] = useState(1)
+  const {
+    addToCart,
+    toggleWishlist,
+    isWishlisted,
+    trackView,
+    comparison,
+    toggleComparison,
+  } = useStore()
 
   const productImage =
     product.imageUrl && failedImageUrl !== product.imageUrl ? (
@@ -74,10 +86,11 @@ function ProductCard({ product }) {
       ? Math.round(((comparePrice - activePrice) / comparePrice) * 100)
       : 0
   const wishlisted = isWishlisted(product.id)
+  const isCompared = comparison.some((item) => item.id === product.id)
 
   function handleAddToBasket(event) {
     event.preventDefault()
-    addToCart(product)
+    addToCart(product, quantity)
     setAdded(true)
     window.setTimeout(() => setAdded(false), 1600)
   }
@@ -120,21 +133,35 @@ function ProductCard({ product }) {
           Quick view
         </button>
 
-        <div
+        <button
+          className={`product-compare ${isCompared ? 'is-compared' : ''}`}
+          type="button"
+          aria-label={isCompared ? 'Remove from comparison' : 'Compare product'}
+          aria-pressed={isCompared}
+          onClick={() => toggleComparison(product)}
+        >
+          <GitCompareArrows size={15} aria-hidden="true" />
+          {isCompared ? 'Added' : 'Compare'}
+        </button>
+
+        <Link
+          to={`/products/${encodeURIComponent(product.id)}`}
           className="product-image-link"
-          role="button"
-          tabIndex={0}
           aria-label={`View ${product.name}`}
-          onClick={openQuickView}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') openQuickView()
-          }}
+          onClick={() => trackView(product)}
         >
           {productImage}
-        </div>
+        </Link>
       </div>
       <div className="product-info">
-        <h3>{product.name}</h3>
+        <h3>
+          <Link
+            to={`/products/${encodeURIComponent(product.id)}`}
+            onClick={() => trackView(product)}
+          >
+            {product.name}
+          </Link>
+        </h3>
         <Stars rating={product.rating} count={product.ratingCount ?? product.reviewCount} />
         {product.description && (
           <p className="product-description">{product.description}</p>
@@ -157,6 +184,26 @@ function ProductCard({ product }) {
         ) : (
           <p className="product-price product-price-muted">Price unavailable</p>
         )}
+        <div className="product-quantity-control" role="group" aria-label={`Quantity for ${product.name}`}>
+          <span>Qty</span>
+          <button
+            type="button"
+            aria-label={`Decrease ${product.name} quantity`}
+            disabled={quantity <= 1}
+            onClick={() => setQuantity((current) => Math.max(1, current - 1))}
+          >
+            <Minus size={13} aria-hidden="true" />
+          </button>
+          <output aria-live="polite">{quantity}</output>
+          <button
+            type="button"
+            aria-label={`Increase ${product.name} quantity`}
+            disabled={quantity >= 99}
+            onClick={() => setQuantity((current) => Math.min(99, current + 1))}
+          >
+            <Plus size={13} aria-hidden="true" />
+          </button>
+        </div>
         <button
           className={`product-add-button ${added ? 'is-added' : ''}`}
           type="button"

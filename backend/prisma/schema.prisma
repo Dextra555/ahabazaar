@@ -91,6 +91,55 @@ model Category {
   @@index([isActive, sortOrder])
 }
 
+model HomepageCampaign {
+  id                     String   @id @default(cuid()) @db.VarChar(30)
+  name                   String   @db.VarChar(150)
+  slug                   String   @unique @db.VarChar(191)
+  themeKey               String   @default("custom") @db.VarChar(50)
+  festivalCategory       String   @default("General") @db.VarChar(100)
+  region                 String   @default("International") @db.VarChar(100)
+  timeZone               String   @default("Europe/London") @db.VarChar(100)
+  startsAt               DateTime @db.DateTime(3)
+  endsAt                 DateTime @db.DateTime(3)
+  enabled                Boolean  @default(false)
+  sortOrder              Int      @default(0)
+  primaryColor           String   @default("#17352b") @db.Char(7)
+  accentColor            String   @default("#b59a62") @db.Char(7)
+  backgroundColor        String   @default("#f7f5ef") @db.Char(7)
+  heroTitle              String   @db.VarChar(255)
+  heroSubtitle           String?  @db.Text
+  heroImageUrl           String?  @db.VarChar(2048)
+  heroMobileImageUrl     String?  @db.VarChar(2048)
+  heroCtaLabel           String   @default("Shop the edit") @db.VarChar(80)
+  offerLabel             String?  @db.VarChar(120)
+  discountCode           String?  @db.VarChar(100)
+  discountPercent        Decimal? @db.Decimal(5, 2)
+  collectionCategorySlug String?  @db.VarChar(191)
+  popupEnabled           Boolean  @default(true)
+  popupTitle             String?  @db.VarChar(150)
+  popupDescription       String?  @db.Text
+  popupImageUrl          String?  @db.VarChar(2048)
+  popupCtaLabel          String   @default("Shop Now") @db.VarChar(80)
+  promotionalImageUrl    String?  @db.VarChar(2048)
+  animationEnabled       Boolean  @default(true)
+  products               HomepageCampaignProduct[]
+  createdAt              DateTime @default(now()) @db.DateTime(3)
+  updatedAt              DateTime @updatedAt @db.DateTime(3)
+
+  @@index([enabled, startsAt, endsAt, sortOrder])
+}
+
+model HomepageCampaignProduct {
+  campaignId String          @db.VarChar(30)
+  productId  String          @db.VarChar(30)
+  sortOrder  Int             @default(0)
+  campaign   HomepageCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  product    Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([campaignId, productId])
+  @@index([productId])
+}
+
 model Product {
   id                 String            @id @default(cuid()) @db.VarChar(30)
   name               String            @db.VarChar(255)
@@ -103,6 +152,7 @@ model Product {
   status             ProductStatus     @default(DRAFT)
   isFeatured         Boolean           @default(false)
   categories         ProductCategory[]
+  campaigns          HomepageCampaignProduct[]
   images             ProductImage[]
   variants           ProductVariant[]
   createdAt          DateTime          @default(now()) @db.DateTime(3)

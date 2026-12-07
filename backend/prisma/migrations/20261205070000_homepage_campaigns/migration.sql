@@ -1,0 +1,26 @@
+CREATE TABLE `HomepageCampaign` (
+    `id` VARCHAR(30) NOT NULL,
+    `name` VARCHAR(150) NOT NULL,
+    `slug` VARCHAR(191) NOT NULL,
+    `themeKey` VARCHAR(50) NOT NULL DEFAULT 'custom',
+    `startsAt` DATETIME(3) NOT NULL,
+    `endsAt` DATETIME(3) NOT NULL,
+    `enabled` BOOLEAN NOT NULL DEFAULT false,
+    `sortOrder` INTEGER NOT NULL DEFAULT 0,
+    `primaryColor` CHAR(7) NOT NULL DEFAULT '#17352b',
+    `accentColor` CHAR(7) NOT NULL DEFAULT '#b59a62',
+    `backgroundColor` CHAR(7) NOT NULL DEFAULT '#f7f5ef',
+    `heroTitle` VARCHAR(255) NOT NULL,
+    `heroSubtitle` TEXT NULL,
+    `heroImageUrl` VARCHAR(2048) NULL,
+    `heroCtaLabel` VARCHAR(80) NOT NULL DEFAULT 'Shop the edit',
+    `offerLabel` VARCHAR(120) NULL,
+    `collectionCategorySlug` VARCHAR(191) NULL,
+    `animationEnabled` BOOLEAN NOT NULL DEFAULT true,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updatedAt` DATETIME(3) NOT NULL,
+
+    UNIQUE INDEX `HomepageCampaign_slug_key`(`slug`),
+    INDEX `HomepageCampaign_enabled_startsAt_endsAt_sortOrder_idx`(`enabled`, `startsAt`, `endsAt`, `sortOrder`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

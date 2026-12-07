@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, LogOut, Plus, Search, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { apiRequest } from '../services/api.js'
+import CampaignManager from './CampaignManager.jsx'
 import './Admin.css'
 
 const blankVariant = () => ({
@@ -379,6 +380,7 @@ function AdminApp() {
 
   useEffect(() => {
     if (!admin) return undefined
+    if (tab === 'campaigns') return undefined
     let active = true
     const params = new URLSearchParams({ page: String(page), limit: '20' })
     if (search) params.set('search', search)
@@ -401,7 +403,8 @@ function AdminApp() {
     }
   }, [admin, requestKey, tab, page, search])
   const isEditing = Boolean(editingProduct || editingCategory)
-  const pageTitle = tab === 'products' ? 'Products' : 'Categories'
+  const pageTitle =
+    tab === 'products' ? 'Products' : tab === 'categories' ? 'Categories' : 'Campaigns'
 
   async function submitLogin(event) {
     event.preventDefault()
@@ -547,6 +550,7 @@ function AdminApp() {
       <nav className="admin-tabs" aria-label="Catalog management">
         <button className={tab === 'products' ? 'is-active' : ''} type="button" onClick={() => { setTab('products'); setPage(1); setNotice(''); setEditingCategory(null); setEditingProduct(null) }}>Products</button>
         <button className={tab === 'categories' ? 'is-active' : ''} type="button" onClick={() => { setTab('categories'); setPage(1); setNotice(''); setEditingCategory(null); setEditingProduct(null) }}>Categories</button>
+        <button className={tab === 'campaigns' ? 'is-active' : ''} type="button" onClick={() => { setTab('campaigns'); setNotice(''); setEditingCategory(null); setEditingProduct(null) }}>Homepage campaigns</button>
       </nav>
 
       {notice && <p className="admin-notice" role="status">{notice}</p>}
@@ -554,7 +558,9 @@ function AdminApp() {
         <p className="admin-form-error" role="alert">{categoryLoadError || visibleLoadError}</p>
       )}
 
-      {isEditing ? (
+      {tab === 'campaigns' ? (
+        <CampaignManager />
+      ) : isEditing ? (
         editingProduct && tab === 'products' ? (
           <ProductEditor
             key={editingProduct.id || 'new-product'}

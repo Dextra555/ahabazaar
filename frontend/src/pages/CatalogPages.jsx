@@ -313,6 +313,10 @@ function ProductDetailsPage() {
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [id])
+
+  useEffect(() => {
     if (product?.variants?.length) setVariantId(product.variants[0].id)
   }, [product])
 

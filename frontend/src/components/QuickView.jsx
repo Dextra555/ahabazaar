@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ArrowUpRight,
   Heart,
@@ -39,7 +40,7 @@ export default function QuickView({ product, onClose }) {
       : 0
   const wishlisted = isWishlisted(product.id)
 
-  return (
+  return createPortal(
     <div
       className="modal-overlay"
       role="dialog"
@@ -152,6 +153,7 @@ export default function QuickView({ product, onClose }) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

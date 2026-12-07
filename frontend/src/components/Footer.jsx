@@ -31,9 +31,9 @@ function Footer() {
         <div className="footer-links">
           <h2>Explore</h2>
           <a href="#top-categories">Shop categories</a>
-          <a href="#sale">Offers</a>
-          <a href="#daily-essentials">Daily essentials</a>
-          <a href="#best-sellers">Best sellers</a>
+          <a href="#sale">Featured offers</a>
+          <a href="#seasonal-edit">Seasonal edit</a>
+          <a href="#latest-arrivals">New arrivals</a>
         </div>
 
         <div className="footer-links">

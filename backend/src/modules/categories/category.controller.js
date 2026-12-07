@@ -43,4 +43,25 @@ async function getCategories(req, res) {
   })
 }
 
-module.exports = { getCategories }
+async function getCategoryBySlug(req, res) {
+  const category = await prisma.category.findFirst({
+    where: { slug: req.params.slug, isActive: true },
+    include: {
+      products: {
+        where: { product: { status: 'ACTIVE' } },
+        select: { productId: true },
+      },
+    },
+  })
+
+  if (!category) {
+    return res.status(404).json({
+      error: { code: 'CATEGORY_NOT_FOUND', message: 'Category not found.' },
+    })
+  }
+
+  const { products, ...record } = category
+  res.json({ data: { ...record, productCount: products.length } })
+}
+
+module.exports = { getCategories, getCategoryBySlug }
