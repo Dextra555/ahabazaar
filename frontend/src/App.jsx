@@ -13,7 +13,6 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import Banner from './components/Banner.jsx'
 import BackToTop from './components/BackToTop.jsx'
 import CategoryCard from './components/CategoryCard.jsx'
 import Footer from './components/Footer.jsx'
@@ -537,16 +536,18 @@ function AppInner() {
                     {[campaign.name, campaign.region].filter(Boolean).join(' · ')}
                   </p>
                   <h1>{campaign.heroTitle}</h1>
-                  <p className="premium-hero-description">
-                    {campaign.heroSubtitle || 'A curated pantry of exceptional staples, regional specialties and everyday essentials, delivered across the United Kingdom.'}
-                  </p>
+                  {campaign.heroSubtitle && (
+                    <p className="premium-hero-description">{campaign.heroSubtitle}</p>
+                  )}
                   <div className="premium-hero-actions">
                     <a className="premium-button premium-button-light" href={campaign.productIds?.length || campaign.collectionCategorySlug ? '#campaign-collection' : '#top-categories'}>
-                      {campaign.heroCtaLabel || 'Explore the collection'} <ArrowRight size={17} aria-hidden="true" />
+                      {campaign.heroCtaLabel} <ArrowRight size={17} aria-hidden="true" />
                     </a>
-                    <a className="premium-button premium-button-ghost" href={campaign.productIds?.length || campaign.collectionCategorySlug ? '#campaign-collection' : '#sale'}>
-                      {campaign.offerLabel || 'Shop campaign'}
-                    </a>
+                    {campaign.offerLabel && (
+                      <a className="premium-button premium-button-ghost" href={campaign.productIds?.length || campaign.collectionCategorySlug ? '#campaign-collection' : '#top-categories'}>
+                        {campaign.offerLabel}
+                      </a>
+                    )}
                   </div>
                   <div className="premium-hero-meta">
                     <span className="campaign-countdown">
@@ -562,38 +563,34 @@ function AppInner() {
                     </span>
                   </div>
                 </div>
-                <div className="premium-hero-media">
-                  <picture>
-                    {campaign.heroMobileImageUrl && (
-                      <source
-                        media="(max-width: 760px)"
-                        srcSet={campaign.heroMobileImageUrl}
+                {campaign.heroImageUrl && (
+                  <div className="premium-hero-media">
+                    <picture>
+                      {campaign.heroMobileImageUrl && (
+                        <source
+                          media="(max-width: 760px)"
+                          srcSet={campaign.heroMobileImageUrl}
+                        />
+                      )}
+                      <img
+                        src={campaign.heroImageUrl}
+                        alt={`${campaign.name} campaign`}
+                        loading="eager"
                       />
+                    </picture>
+                    {(campaign.discountPercent || campaign.themeKey) && (
+                      <span className="premium-hero-seal">
+                        {campaign.discountPercent && (
+                          <small>{`${Number(campaign.discountPercent)}% OFF`}</small>
+                        )}
+                        <strong>LIVE</strong>
+                      </span>
                     )}
-                    <img
-                      src={campaign.heroImageUrl || '/images/Food-grains-oil-masalas.webp'}
-                      alt={`${campaign.name} campaign`}
-                      loading="eager"
-                    />
-                  </picture>
-                  <span className="premium-hero-seal">
-                    <small>{campaign.discountPercent ? `${Number(campaign.discountPercent)}% OFF` : campaign.themeKey}</small>
-                    <strong>LIVE</strong>
-                  </span>
-                </div>
+                  </div>
+                )}
               </div>
             ) : (
-              <>
-                <h1 className="visually-hidden">Fresh picks, everyday essentials</h1>
-                <Banner
-                  image="/images/banner.png"
-                  alt="Fresh picks, everyday essentials. Shop groceries and household favourites."
-                  href="#top-categories"
-                  label="Shop fresh everyday essentials"
-                  variant="hero-banner"
-                  loading="eager"
-                />
-              </>
+              <h1 className="visually-hidden">Fresh picks, everyday essentials</h1>
             )}
           </section>
           {campaignError && (
@@ -763,29 +760,31 @@ function AppInner() {
             error={catalogProductsError}
           />
 
-          <section
-            className="luxury-editorial"
-            id="seasonal-edit"
-            aria-label="Seasonal collection"
-          >
-            <div className="luxury-editorial-copy">
-              <p>{campaign ? `${campaign.name} COLLECTION` : 'THE PANTRY EDIT'}</p>
-              <h2>{campaign ? campaign.name : 'Gather well.'}</h2>
-              <span>
-                {campaign?.heroSubtitle || 'Explore pantry staples, regional specialties and everyday essentials chosen with care.'}
-              </span>
-              <a href={campaign?.productIds?.length || campaign?.collectionCategorySlug ? '#campaign-collection' : '#latest-arrivals'}>
-                Discover the edit <ArrowRight size={16} aria-hidden="true" />
-              </a>
-            </div>
-            <div className="luxury-editorial-image">
-              <img
-                src={campaign?.promotionalImageUrl || campaign?.heroImageUrl || '/images/Food-grains-oil-masalas.webp'}
-                alt={campaign ? `${campaign.name} collection` : 'Aha Bazaar pantry collection'}
-                loading="lazy"
-              />
-            </div>
-          </section>
+          {campaign && (campaign.promotionalImageUrl || campaign.heroImageUrl) && (
+            <section
+              className="luxury-editorial"
+              id="seasonal-edit"
+              aria-label={campaign.name}
+            >
+              <div className="luxury-editorial-copy">
+                <p>{campaign.name}</p>
+                <h2>{campaign.heroTitle}</h2>
+                {(campaign.heroSubtitle || campaign.offerLabel) && (
+                  <span>{campaign.heroSubtitle || campaign.offerLabel}</span>
+                )}
+                <a href={campaign.productIds?.length || campaign.collectionCategorySlug ? '#campaign-collection' : '#top-categories'}>
+                  {campaign.heroCtaLabel} <ArrowRight size={16} aria-hidden="true" />
+                </a>
+              </div>
+              <div className="luxury-editorial-image">
+                <img
+                  src={campaign.promotionalImageUrl || campaign.heroImageUrl}
+                  alt={campaign.name}
+                  loading="lazy"
+                />
+              </div>
+            </section>
+          )}
 
           <ProductSection
             id="sweets-and-savouries"
@@ -827,7 +826,7 @@ function AppInner() {
             search="chilli"
           />
 
-          <PromoCarousel />
+          <PromoCarousel campaigns={campaigns} />
 
           <ProductSection
             id="daily-essentials"

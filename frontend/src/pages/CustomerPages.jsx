@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import CustomerLayout from '../components/CustomerLayout.jsx'
 import useApiRecord from '../hooks/useApiRecord.js'
 import useApiResource from '../hooks/useApiResource.js'
@@ -31,7 +31,14 @@ function AccountRequired() {
 
 function AuthPage({ register = false }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const { customer, setCustomer } = useCustomerSession()
+  const destination =
+    typeof location.state?.from?.pathname === 'string' &&
+    location.state.from.pathname.startsWith('/') &&
+    !location.state.from.pathname.startsWith('//')
+      ? `${location.state.from.pathname}${location.state.from.search || ''}`
+      : '/account'
   const [values, setValues] = useState({
     firstName: '',
     lastName: '',
@@ -42,7 +49,7 @@ function AuthPage({ register = false }) {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  if (customer) return <Navigate to="/account" replace />
+  if (customer) return <Navigate to={destination} replace />
 
   async function submit(event) {
     event.preventDefault()
@@ -59,7 +66,7 @@ function AuthPage({ register = false }) {
         },
       )
       setCustomer(data)
-      navigate('/account', { replace: true })
+      navigate(destination, { replace: true })
     } catch (requestError) {
       setError(requestError.message)
     } finally {
@@ -146,7 +153,10 @@ function AuthPage({ register = false }) {
           </form>
           <p className="customer-form-switch">
             {register ? 'Already have an account?' : 'New to Aha Bazaar?'}{' '}
-            <Link to={register ? '/login' : '/register'}>
+            <Link
+              to={register ? '/login' : '/register'}
+              state={location.state?.from ? { from: location.state.from } : undefined}
+            >
               {register ? 'Sign in' : 'Create an account'}
             </Link>
           </p>
@@ -258,11 +268,16 @@ function AccountPage() {
 }
 
 function CartPage() {
-  const { customer, refreshCartCount } = useCustomerSession()
+  const {
+    customer,
+    refreshCartCount,
+    cartSyncError,
+    retryGuestCartSync,
+  } = useCustomerSession()
   const { data: cart, loading, error, retry } = useApiRecord(customer ? '/cart' : '')
   const [actionError, setActionError] = useState('')
   const [busyVariant, setBusyVariant] = useState('')
-  if (!customer) return <Navigate to="/login" replace />
+  if (!customer) return <Navigate to="/login" replace state={{ from: { pathname: '/cart' } }} />
 
   async function updateItem(variantId, quantity) {
     setBusyVariant(variantId)
@@ -299,6 +314,12 @@ function CartPage() {
     <CustomerLayout>
       <main className="store-page page-shell">
         <PageHeading eyebrow="YOUR BASKET" title="Shopping basket" />
+        {cartSyncError && (
+          <div className="store-state store-error" role="alert">
+            <p>Your saved basket could not be added to your account: {cartSyncError}</p>
+            <button type="button" onClick={retryGuestCartSync}>Try again</button>
+          </div>
+        )}
         {loading ? <p className="store-loading">Loading your basket…</p> : error ? (
           <div className="store-state store-error" role="alert">
             <p>We couldn’t load your basket: {error}</p>
@@ -450,17 +471,31 @@ function WishlistPage() {
 }
 
 function CheckoutPage() {
-  const { customer, clearCartCount } = useCustomerSession()
+  const {
+    customer,
+    clearCartCount,
+    cartSyncError,
+    cartSyncing,
+    cartRevision,
+    retryGuestCartSync,
+  } = useCustomerSession()
   const navigate = useNavigate()
-  const { data: cart, loading, error } = useApiRecord(customer ? '/cart' : '')
+  const { data: addresses, loading: addressesLoading, error: addressesError } =
+    useApiResource(customer ? '/addresses' : '')
+  const [addressSelection, setAddressSelection] = useState(null)
   const [address, setAddress] = useState(null)
+  const [saveAddress, setSaveAddress] = useState(false)
   const [actionError, setActionError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  if (!customer) return <Navigate to="/login" replace />
+  const cartResource = useApiRecord(customer ? `/cart?refresh=${cartRevision}` : '')
+  const selectedAddress = addressSelection === null
+    ? addresses.find((savedAddress) => savedAddress.isDefaultShipping) || addresses[0]
+    : addresses.find((savedAddress) => savedAddress.id === addressSelection)
+  const addressId = selectedAddress?.id || ''
 
-  const shipping = address || {
-    recipientName: [customer.firstName, customer.lastName].filter(Boolean).join(' '),
-    phone: customer.phone || '',
+  const shipping = address || selectedAddress || {
+    recipientName: [customer?.firstName, customer?.lastName].filter(Boolean).join(' '),
+    phone: customer?.phone || '',
     line1: '',
     line2: '',
     city: '',
@@ -469,14 +504,31 @@ function CheckoutPage() {
     countryCode: 'GB',
   }
 
+  if (!customer) return <Navigate to="/login" replace state={{ from: { pathname: '/checkout' } }} />
+
+  function updateShipping(field, value) {
+    setAddressSelection('')
+    setAddress({ ...shipping, [field]: value })
+  }
+
   async function placeOrder(event) {
     event.preventDefault()
     setSubmitting(true)
     setActionError('')
     try {
+      let selectedAddressId = addressId
+      if (!selectedAddressId && saveAddress) {
+        const { data: savedAddress } = await apiRequest('/addresses', {
+          method: 'POST',
+          body: shipping,
+        })
+        selectedAddressId = savedAddress.id
+      }
       const { data } = await apiRequest('/orders', {
         method: 'POST',
-        body: { shippingAddress: shipping },
+        body: selectedAddressId
+          ? { addressId: selectedAddressId }
+          : { shippingAddress: shipping },
       })
       clearCartCount()
       navigate(`/account/orders/${encodeURIComponent(data.id)}`, { replace: true })
@@ -491,9 +543,14 @@ function CheckoutPage() {
     <CustomerLayout>
       <main className="store-page page-shell">
         <PageHeading eyebrow="CHECKOUT" title="Delivery details" />
-        {loading ? <p className="store-loading">Checking your basket…</p> : error ? (
-          <div className="store-state store-error" role="alert"><p>{error}</p></div>
-        ) : !cart?.items?.length ? (
+        {cartSyncing ? <p className="store-loading">Adding your saved basket to your account…</p> : cartSyncError ? (
+          <div className="store-state store-error" role="alert">
+            <p>Your saved basket could not be added: {cartSyncError}</p>
+            <button type="button" onClick={retryGuestCartSync}>Try again</button>
+          </div>
+        ) : cartResource.loading ? <p className="store-loading">Checking your basket…</p> : cartResource.error ? (
+          <div className="store-state store-error" role="alert"><p>{cartResource.error}</p></div>
+        ) : !cartResource.data?.items?.length ? (
           <div className="catalog-empty">
             <p>Your basket is empty.</p><Link to="/products">Browse products</Link>
           </div>
@@ -501,60 +558,91 @@ function CheckoutPage() {
           <div className="checkout-layout">
             <form className="customer-form checkout-form" onSubmit={placeOrder}>
               <h2>Shipping address</h2>
+              {addresses.length > 0 && (
+                <label>
+                  Saved address
+                  <select
+                    value={addressId}
+                    onChange={(event) => {
+                      setAddressSelection(event.target.value)
+                      setAddress(null)
+                      setSaveAddress(false)
+                    }}
+                  >
+                    <option value="">Enter a new address</option>
+                    {addresses.map((savedAddress) => (
+                      <option key={savedAddress.id} value={savedAddress.id}>
+                        {savedAddress.label || savedAddress.recipientName} — {savedAddress.line1}, {savedAddress.city}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {addressesLoading && <p className="store-loading">Loading saved addresses…</p>}
+              {addressesError && <p className="store-form-error" role="alert">Saved addresses could not be loaded: {addressesError}</p>}
               <label>
                 Recipient name
-                <input required maxLength={150} autoComplete="name" value={shipping.recipientName} onChange={(event) => setAddress({ ...shipping, recipientName: event.target.value })} />
+                <input required maxLength={150} autoComplete="name" value={shipping.recipientName} onChange={(event) => updateShipping('recipientName', event.target.value)} />
               </label>
               <label>
                 Phone
-                <input type="tel" maxLength={32} autoComplete="tel" value={shipping.phone} onChange={(event) => setAddress({ ...shipping, phone: event.target.value })} />
+                <input type="tel" maxLength={32} autoComplete="tel" value={shipping.phone || ''} onChange={(event) => updateShipping('phone', event.target.value)} />
               </label>
               <label>
                 Address line 1
-                <input required maxLength={255} autoComplete="address-line1" value={shipping.line1} onChange={(event) => setAddress({ ...shipping, line1: event.target.value })} />
+                <input required maxLength={255} autoComplete="address-line1" value={shipping.line1 || ''} onChange={(event) => updateShipping('line1', event.target.value)} />
               </label>
               <label>
                 Address line 2 <span className="customer-optional">(optional)</span>
-                <input maxLength={255} autoComplete="address-line2" value={shipping.line2} onChange={(event) => setAddress({ ...shipping, line2: event.target.value })} />
+                <input maxLength={255} autoComplete="address-line2" value={shipping.line2 || ''} onChange={(event) => updateShipping('line2', event.target.value)} />
               </label>
               <div className="customer-form-row">
                 <label>
                   Town or city
-                  <input required maxLength={100} autoComplete="address-level2" value={shipping.city} onChange={(event) => setAddress({ ...shipping, city: event.target.value })} />
+                  <input required maxLength={100} autoComplete="address-level2" value={shipping.city || ''} onChange={(event) => updateShipping('city', event.target.value)} />
                 </label>
                 <label>
                   County <span className="customer-optional">(optional)</span>
-                  <input maxLength={100} autoComplete="address-level1" value={shipping.region} onChange={(event) => setAddress({ ...shipping, region: event.target.value })} />
+                  <input maxLength={100} autoComplete="address-level1" value={shipping.region || ''} onChange={(event) => updateShipping('region', event.target.value)} />
                 </label>
               </div>
               <div className="customer-form-row">
                 <label>
                   Postcode
-                  <input required maxLength={24} autoComplete="postal-code" value={shipping.postalCode} onChange={(event) => setAddress({ ...shipping, postalCode: event.target.value })} />
+                  <input required maxLength={24} autoComplete="postal-code" value={shipping.postalCode || ''} onChange={(event) => updateShipping('postalCode', event.target.value)} />
                 </label>
                 <label>
                   Country code
-                  <input required minLength={2} maxLength={2} autoComplete="country" value={shipping.countryCode} onChange={(event) => setAddress({ ...shipping, countryCode: event.target.value.toUpperCase() })} />
+                  <input required minLength={2} maxLength={2} autoComplete="country" value={shipping.countryCode || 'GB'} onChange={(event) => updateShipping('countryCode', event.target.value.toUpperCase())} />
                 </label>
               </div>
+              {!addressId && (
+                <label className="customer-check-label">
+                  <input type="checkbox" checked={saveAddress} onChange={(event) => setSaveAddress(event.target.checked)} />
+                  Save this address for next time
+                </label>
+              )}
               {actionError && <p className="store-form-error" role="alert">{actionError}</p>}
-              <button className="button button-green" type="submit" disabled={submitting || cart.hasUnavailableItems}>
+              <button className="button button-green" type="submit" disabled={submitting || cartResource.data?.hasUnavailableItems}>
                 {submitting ? 'Submitting order…' : 'Place order — payment pending'}
               </button>
               <p className="checkout-payment-note">
-                Delivery charges are not calculated online and will be confirmed separately. Online payment is not available yet; placing this order does not take payment.
+                Payment is pending; placing this order does not take payment.
               </p>
             </form>
             <aside className="basket-summary">
               <h2>Order summary</h2>
-              {cart.items.map((item) => (
+              {cartResource.data.items.map((item) => (
                 <p key={item.variantId}>
                   <span>{item.productName} × {item.quantity}</span>
                   <strong>{currency.format(item.lineTotal)}</strong>
                 </p>
               ))}
-              <p className="basket-total"><span>Items total</span><strong>{currency.format(cart.total)}</strong></p>
-              {cart.hasUnavailableItems && <p className="store-form-error">Your basket includes unavailable items.</p>}
+              <p><span>Subtotal</span><strong>{currency.format(cartResource.data.total)}</strong></p>
+              <p><span>Delivery</span><strong>{currency.format(cartResource.data.total >= 50 ? 0 : 4.99)}</strong></p>
+              <p className="basket-total"><span>Total</span><strong>{currency.format(cartResource.data.total + (cartResource.data.total >= 50 ? 0 : 4.99))}</strong></p>
+              <p className="basket-shipping-note">Free delivery on orders of £50 or more.</p>
+              {cartResource.data.hasUnavailableItems && <p className="store-form-error">Your basket includes unavailable items.</p>}
             </aside>
           </div>
         )}
@@ -584,8 +672,8 @@ function OrdersPage() {
                 {orders.map((order) => (
                   <tr key={order.id}>
                     <td>{order.orderNumber}</td>
-                    <td>{new Date(order.createdAt).toLocaleDateString('en-GB')}</td>
-                    <td>{order.itemCount}</td>
+                    <td>{new Date(order.createdAt).toLocaleString('en-GB')}</td>
+                    <td>{order.items.map((item) => `${item.productName} × ${item.quantity}`).join(', ')}</td>
                     <td>{currency.format(order.grandTotal)}</td>
                     <td><span className="order-status">{order.status}</span><small>{order.paymentStatus.toLowerCase()} payment</small></td>
                     <td><Link to={`/account/orders/${encodeURIComponent(order.id)}`}>View order</Link></td>
@@ -627,10 +715,19 @@ function OrderDetailPage() {
                     <strong>{currency.format(item.lineTotal)}</strong>
                   </p>
                 ))}
-                <p className="basket-total"><span>Items total</span><strong>{currency.format(order.grandTotal)}</strong></p>
+                <p className="basket-total"><span>Subtotal</span><strong>{currency.format(order.subtotal)}</strong></p>
+                <p className="basket-total"><span>Delivery</span><strong>{currency.format(order.shippingTotal)}</strong></p>
+                <p className="basket-total"><span>Total</span><strong>{currency.format(order.grandTotal)}</strong></p>
                 <p className="checkout-payment-note">
-                  Delivery charges are not included. Payment is pending and no payment has been taken for this order.
+                  Payment is pending and no payment has been taken for this order.
                 </p>
+                <h3>Order status history</h3>
+                {order.statusHistory.map((entry, index) => (
+                  <p className="order-detail-item" key={`${entry.createdAt}-${index}`}>
+                    <span>{entry.fromStatus ? `${entry.fromStatus} → ` : ''}{entry.toStatus}{entry.note ? ` — ${entry.note}` : ''}</span>
+                    <time>{new Date(entry.createdAt).toLocaleString('en-GB')}</time>
+                  </p>
+                ))}
               </section>
               <section className="customer-form">
                 <h2>Delivery address</h2>

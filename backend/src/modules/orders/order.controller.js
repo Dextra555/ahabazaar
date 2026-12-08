@@ -3,6 +3,11 @@ const { prisma } = require('../../config/database')
 
 const orderInclude = {
   items: { orderBy: { createdAt: 'asc' } },
+  statusHistory: { orderBy: { createdAt: 'asc' } },
+}
+
+function calculateShippingTotal(subtotalCents) {
+  return subtotalCents >= 5000 ? 0 : 499
 }
 
 function requestError(message, statusCode = 400) {
@@ -80,6 +85,12 @@ function mapOrder(order) {
     customerNote: order.customerNote,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
+    statusHistory: (order.statusHistory || []).map((entry) => ({
+      fromStatus: entry.fromStatus,
+      toStatus: entry.toStatus,
+      note: entry.note,
+      createdAt: entry.createdAt,
+    })),
     items: order.items.map((item) => ({
       id: item.id,
       productName: item.productName,
@@ -126,9 +137,33 @@ async function getCustomerOrder(req, res) {
 }
 
 async function createCustomerOrder(req, res) {
-  const shipping = parseShippingAddress(req.body?.shippingAddress)
+  if (req.body?.addressId !== undefined && (
+    typeof req.body.addressId !== 'string' || !req.body.addressId.trim() || req.body.addressId.length > 30
+  )) {
+    throw requestError('addressId must identify one of your saved addresses.')
+  }
+  const shipping = req.body?.addressId
+    ? await prisma.address.findFirst({
+        where: { id: req.body.addressId, userId: req.customer.id },
+      }).then((address) => {
+        if (!address) throw requestError('Saved address not found.', 404)
+        return {
+          shippingRecipient: address.recipientName,
+          shippingPhone: address.phone,
+          shippingLine1: address.line1,
+          shippingLine2: address.line2,
+          shippingCity: address.city,
+          shippingRegion: address.region,
+          shippingPostalCode: address.postalCode,
+          shippingCountryCode: address.countryCode,
+        }
+      })
+    : parseShippingAddress(req.body?.shippingAddress)
   const customerNote = optionalText(req.body?.customerNote, 'customerNote', 2000)
   const order = await prisma.$transaction(async (transaction) => {
+    await transaction.$queryRaw`
+      SELECT id FROM \`Cart\` WHERE userId = ${req.customer.id} FOR UPDATE
+    `
     const cart = await transaction.cart.findUnique({
       where: { userId: req.customer.id },
       include: {
@@ -185,6 +220,9 @@ async function createCustomerOrder(req, res) {
     }
 
     const subtotal = (subtotalCents / 100).toFixed(2)
+    const shippingCents = calculateShippingTotal(subtotalCents)
+    const shippingTotal = (shippingCents / 100).toFixed(2)
+    const grandTotal = ((subtotalCents + shippingCents) / 100).toFixed(2)
     const created = await transaction.order.create({
       data: {
         orderNumber: orderNumber(),
@@ -194,13 +232,21 @@ async function createCustomerOrder(req, res) {
         paymentStatus: 'PENDING',
         currency: 'GBP',
         subtotal,
-        shippingTotal: '0.00',
+        shippingTotal,
         discountTotal: '0.00',
         taxTotal: '0.00',
-        grandTotal: subtotal,
+        grandTotal,
         ...shipping,
         customerNote,
         items: { create: orderItems },
+        statusHistory: {
+          create: {
+            fromStatus: null,
+            toStatus: 'PENDING',
+            changedByUserId: req.customer.id,
+            note: 'Order placed by customer.',
+          },
+        },
       },
       include: orderInclude,
     })
@@ -209,7 +255,7 @@ async function createCustomerOrder(req, res) {
   })
   return res.status(201).json({
     data: mapOrder(order),
-    notice: 'Order created with payment pending. Delivery charges are not included, and no payment has been taken.',
+    notice: 'Order created with payment pending. No payment has been taken.',
   })
 }
 
@@ -218,4 +264,5 @@ module.exports = {
   getCustomerOrder,
   listCustomerOrders,
   mapOrder,
+  calculateShippingTotal,
 }

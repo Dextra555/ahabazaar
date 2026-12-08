@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { apiRequest } from '../services/api.js'
+import { useStore } from '../store.jsx'
 
 const CustomerSessionContext = createContext(null)
 
@@ -8,6 +9,18 @@ function CustomerSessionProvider({ children }) {
   const [loading, setLoading] = useState(true)
   const [sessionError, setSessionError] = useState('')
   const [cartCount, setCartCount] = useState(0)
+  const [cartSyncFailure, setCartSyncFailure] = useState(null)
+  const [cartSyncAttempt, setCartSyncAttempt] = useState(0)
+  const [cartRevision, setCartRevision] = useState(0)
+  const { cart: guestCart, clearCart } = useStore()
+  const cartSyncKey = JSON.stringify(guestCart.map((item) => [
+    item.productId || item.id,
+    item.variantId || '',
+    item.quantity,
+  ]))
+  const cartSyncError =
+    cartSyncFailure?.key === cartSyncKey ? cartSyncFailure.message : ''
+  const cartSyncing = Boolean(customer && guestCart.length && !cartSyncError)
 
   const refreshCartCount = useCallback(async () => {
     if (!customer) {
@@ -46,6 +59,36 @@ function CustomerSessionProvider({ children }) {
     refreshCartCount().catch(() => setCartCount(0))
   }, [customer, refreshCartCount])
 
+  useEffect(() => {
+    if (!customer || !guestCart.length) return undefined
+    let active = true
+    apiRequest('/cart/guest-sync', {
+      method: 'POST',
+      body: {
+        items: guestCart.map((item) => ({
+          productId: item.productId || item.id,
+          variantId: item.variantId || undefined,
+          quantity: item.quantity,
+        })),
+      },
+    })
+      .then(async ({ data }) => {
+        if (!active) return
+        clearCart()
+        setCartSyncFailure(null)
+        setCartCount(data.items.reduce((total, item) => total + item.quantity, 0))
+        setCartRevision((revision) => revision + 1)
+      })
+      .catch((error) => {
+        if (active) {
+          setCartSyncFailure({ key: cartSyncKey, message: error.message })
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [customer, guestCart, clearCart, cartSyncAttempt, cartSyncKey])
+
   const value = useMemo(
     () => ({
       customer,
@@ -53,6 +96,13 @@ function CustomerSessionProvider({ children }) {
       loading,
       sessionError,
       cartCount,
+      cartSyncError,
+      cartSyncing,
+      cartRevision,
+      retryGuestCartSync() {
+        setCartSyncFailure(null)
+        setCartSyncAttempt((attempt) => attempt + 1)
+      },
       refreshCartCount,
       clearCartCount,
       async logout() {
@@ -61,7 +111,7 @@ function CustomerSessionProvider({ children }) {
         setSessionError('')
       },
     }),
-    [customer, loading, sessionError, cartCount, refreshCartCount, clearCartCount],
+    [customer, loading, sessionError, cartCount, cartSyncError, cartSyncing, cartRevision, refreshCartCount, clearCartCount],
   )
 
   return (

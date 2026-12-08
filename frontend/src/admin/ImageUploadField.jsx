@@ -79,7 +79,7 @@ function ImageUploadField({
       onFilesChange(newFiles)
       onPrimaryChange?.(newFiles[0]?.id || '')
     } else {
-      onFilesChange([...existingFiles, ...newFiles])
+      onFilesChange([...images, ...newFiles])
       if (!primaryImageId && newFiles.length) onPrimaryChange?.(newFiles[0].id)
     }
     setError('')

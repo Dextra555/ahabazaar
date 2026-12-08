@@ -1,7 +1,7 @@
 const { prisma } = require('../../config/database')
 
-async function findActiveCampaign(now = new Date()) {
-  return prisma.homepageCampaign.findFirst({
+function activeCampaignQuery(now) {
+  return {
     where: {
       enabled: true,
       startsAt: { lte: now },
@@ -15,7 +15,15 @@ async function findActiveCampaign(now = new Date()) {
         select: { productId: true },
       },
     },
-  })
+  }
+}
+
+async function findActiveCampaign(now = new Date()) {
+  return prisma.homepageCampaign.findFirst(activeCampaignQuery(now))
+}
+
+async function findActiveCampaigns(now = new Date()) {
+  return prisma.homepageCampaign.findMany(activeCampaignQuery(now))
 }
 
 function campaignResponse(campaign) {
@@ -25,8 +33,13 @@ function campaignResponse(campaign) {
 }
 
 async function getActiveCampaign(_req, res) {
-  const campaign = await findActiveCampaign()
-  res.json({ data: campaign ? [campaignResponse(campaign)] : [] })
+  const campaigns = await findActiveCampaigns()
+  res.json({ data: campaigns.map(campaignResponse) })
 }
 
-module.exports = { campaignResponse, findActiveCampaign, getActiveCampaign }
+module.exports = {
+  campaignResponse,
+  findActiveCampaign,
+  findActiveCampaigns,
+  getActiveCampaign,
+}

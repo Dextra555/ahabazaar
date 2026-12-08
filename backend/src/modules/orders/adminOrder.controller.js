@@ -1,5 +1,6 @@
 const { prisma } = require('../../config/database')
 const { mapOrder } = require('./order.controller')
+const { assertOrderStatusTransition } = require('./orderStatus')
 
 const orderStatuses = new Set([
   'PENDING',
@@ -10,16 +11,6 @@ const orderStatuses = new Set([
   'CANCELLED',
   'REFUNDED',
 ])
-
-const transitions = {
-  PENDING: new Set(['CONFIRMED', 'CANCELLED']),
-  CONFIRMED: new Set(['PROCESSING', 'CANCELLED']),
-  PROCESSING: new Set(['SHIPPED', 'CANCELLED']),
-  SHIPPED: new Set(['DELIVERED']),
-  DELIVERED: new Set(['REFUNDED']),
-  CANCELLED: new Set(),
-  REFUNDED: new Set(),
-}
 
 function invalid(message, statusCode = 400) {
   const error = new Error(message)
@@ -43,21 +34,41 @@ async function listAdminOrders(req, res) {
   ) {
     throw invalid('search must be no longer than 191 characters.')
   }
+  const dateFrom = parseDateFilter(req.query.dateFrom, 'dateFrom')
+  const dateTo = parseDateFilter(req.query.dateTo, 'dateTo')
+  if (dateFrom && dateTo && dateFrom > dateTo) {
+    throw invalid('dateFrom must be on or before dateTo.')
+  }
+  const terms = typeof req.query.search === 'string'
+    ? req.query.search.trim().split(/\s+/).filter(Boolean)
+    : []
   const where = {
     ...(req.query.status ? { status: req.query.status } : {}),
-    ...(req.query.search
-      ? {
-          OR: [
-            { orderNumber: { contains: req.query.search.trim() } },
-            { customerEmail: { contains: req.query.search.trim() } },
-          ],
-        }
-      : {}),
+    ...(terms.length ? {
+      AND: terms.map((term) => ({
+        OR: [
+          { orderNumber: { contains: term } },
+          { customerEmail: { contains: term } },
+          { user: { is: { firstName: { contains: term } } } },
+          { user: { is: { lastName: { contains: term } } } },
+          { user: { is: { phone: { contains: term } } } },
+        ],
+      })),
+    } : {}),
+    ...(dateFrom || dateTo ? {
+      createdAt: {
+        ...(dateFrom ? { gte: dateFrom } : {}),
+        ...(dateTo ? { lt: new Date(dateTo.getTime() + 24 * 60 * 60 * 1000) } : {}),
+      },
+    } : {}),
   }
   const [orders, total] = await prisma.$transaction([
     prisma.order.findMany({
       where,
-      include: { ...orderInclude, user: { select: { firstName: true, lastName: true } } },
+      include: {
+        ...orderInclude,
+        user: { select: { firstName: true, lastName: true, phone: true } },
+      },
       orderBy: { createdAt: 'desc' },
       skip: (page - 1) * limit,
       take: limit,
@@ -71,6 +82,7 @@ async function listAdminOrders(req, res) {
         email: order.customerEmail,
         firstName: order.user.firstName,
         lastName: order.user.lastName,
+        phone: order.user.phone,
       },
     })),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
@@ -97,6 +109,18 @@ async function getAdminOrder(req, res) {
   })
 }
 
+function parseDateFilter(value, field) {
+  if (value === undefined || value === '') return null
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw invalid(`${field} must use YYYY-MM-DD format.`)
+  }
+  const date = new Date(`${value}T00:00:00.000Z`)
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw invalid(`${field} must be a valid calendar date.`)
+  }
+  return date
+}
+
 async function updateAdminOrderStatus(req, res) {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
     throw invalid('Request body must be an object.')
@@ -115,18 +139,7 @@ async function updateAdminOrderStatus(req, res) {
       include: { items: true },
     })
     if (!order) throw invalid('Order not found.', 404)
-    if (!transitions[order.status].has(nextStatus)) {
-      throw invalid(`Order cannot move from ${order.status} to ${nextStatus}.`, 409)
-    }
-    if (
-      ['PROCESSING', 'SHIPPED', 'DELIVERED'].includes(nextStatus) &&
-      order.paymentStatus !== 'CAPTURED'
-    ) {
-      throw invalid('This order cannot be fulfilled until payment has been captured.', 409)
-    }
-    if (nextStatus === 'REFUNDED' && order.paymentStatus !== 'CAPTURED') {
-      throw invalid('A refund cannot be recorded because this order has no captured payment.', 409)
-    }
+    assertOrderStatusTransition(order, nextStatus)
 
     if (nextStatus === 'CANCELLED' || nextStatus === 'SHIPPED') {
       for (const item of order.items) {
@@ -164,22 +177,43 @@ async function updateAdminOrderStatus(req, res) {
       }
     }
 
-    return transaction.order.update({
-      where: { id: order.id },
+    const changed = await transaction.order.updateMany({
+      where: { id: order.id, status: order.status },
       data: {
         status: nextStatus,
         ...(req.body.trackingNumber !== undefined
           ? { trackingNumber: req.body.trackingNumber.trim() || null }
           : {}),
       },
+    })
+    if (changed.count !== 1) {
+      throw invalid('Order status changed while this update was being saved. Reload and try again.', 409)
+    }
+    await transaction.orderStatusHistory.create({
+      data: {
+        orderId: order.id,
+        fromStatus: order.status,
+        toStatus: nextStatus,
+        changedByUserId: req.admin.id,
+      },
+    })
+    const updated = await transaction.order.findUnique({
+      where: { id: order.id },
       include: orderInclude,
     })
+    return updated
   })
   return res.json({ data: mapOrder(result) })
 }
 
 const orderInclude = {
   items: { orderBy: { createdAt: 'asc' } },
+  statusHistory: { orderBy: { createdAt: 'asc' } },
 }
 
-module.exports = { getAdminOrder, listAdminOrders, updateAdminOrderStatus }
+module.exports = {
+  getAdminOrder,
+  listAdminOrders,
+  parseDateFilter,
+  updateAdminOrderStatus,
+}

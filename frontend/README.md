@@ -22,8 +22,11 @@ npm run dev
 ```
 
 The Vite development server proxies `/api` requests to
-`http://127.0.0.1:3000`. To use another API host, set
-`VITE_API_BASE_URL` to its `/api` base URL before building.
+`http://127.0.0.1:3000` by default. To use another backend for local
+development, set `API_PROXY_TARGET` to its origin (for example,
+`http://192.168.1.20:3000`). Set `VITE_API_BASE_URL` to an absolute `/api`
+base URL only when the production frontend and API are hosted on different
+origins.
 
 ## Public catalog import
 

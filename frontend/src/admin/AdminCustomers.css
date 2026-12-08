@@ -1,0 +1,98 @@
+.admin-customers {
+  display: grid;
+  gap: 18px;
+}
+
+.admin-customers-heading h2 {
+  margin: 0;
+  color: #252a25;
+  font-size: 24px;
+}
+
+.admin-customers-heading .admin-muted {
+  margin: 6px 0 0;
+}
+
+.admin-customers-filters {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(160px, 220px) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e8e5dc;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.admin-customers-filters label {
+  display: grid;
+  gap: 6px;
+  color: #596159;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-customers-filters input,
+.admin-customers-filters select {
+  width: 100%;
+  min-height: 39px;
+  padding: 8px 10px;
+  border: 1px solid #dcded7;
+  border-radius: 5px;
+  background: #fff;
+  color: #252a25;
+  font: inherit;
+}
+
+.admin-customers-search > span {
+  display: flex;
+  min-height: 39px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 1px solid #dcded7;
+  border-radius: 5px;
+}
+
+.admin-customers-search svg {
+  flex: 0 0 auto;
+  color: #788078;
+}
+
+.admin-customers-search input {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+}
+
+.admin-customers-table td {
+  vertical-align: top;
+}
+
+.admin-customers-table td small {
+  display: block;
+  margin-top: 4px;
+  color: #777e77;
+}
+
+.admin-customers-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-customer-detail > h3 {
+  margin: 22px 0 10px;
+  font-size: 14px;
+}
+
+.admin-customer-detail .admin-order-detail-grid .admin-secondary-button {
+  margin-top: 8px;
+}
+
+@media (max-width: 760px) {
+  .admin-customers-filters {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,254 @@
+.admin-inventory {
+  display: grid;
+  gap: 18px;
+}
+
+.admin-inventory-heading h2 {
+  margin: 0;
+  color: #252a25;
+  font-size: 24px;
+}
+
+.admin-inventory-heading .admin-muted {
+  margin: 6px 0 0;
+}
+
+.admin-inventory-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-inventory-summary button {
+  display: flex;
+  min-height: 84px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid #e8e5dc;
+  border-radius: 8px;
+  background: #fff;
+  color: #596159;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.admin-inventory-summary button:hover,
+.admin-inventory-summary button.is-selected {
+  border-color: #2d7652;
+  box-shadow: 0 0 0 2px rgb(45 118 82 / 9%);
+}
+
+.admin-inventory-summary button.is-low-stock strong {
+  color: #a5741e;
+}
+
+.admin-inventory-summary button.is-out-of-stock strong {
+  color: #a84e48;
+}
+
+.admin-inventory-summary span {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-inventory-summary strong {
+  color: #25392e;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.admin-inventory-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(150px, 0.4fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e8e5dc;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.admin-inventory-filters label,
+.admin-inventory-adjustment label {
+  display: grid;
+  gap: 6px;
+  color: #596159;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-inventory-filters input,
+.admin-inventory-filters select,
+.admin-inventory-adjustment input,
+.admin-inventory-adjustment textarea {
+  width: 100%;
+  min-height: 39px;
+  padding: 8px 10px;
+  border: 1px solid #dcded7;
+  border-radius: 5px;
+  background: #fff;
+  color: #252a25;
+  font: inherit;
+}
+
+.admin-inventory-history-filters {
+  grid-template-columns: minmax(240px, 1fr) auto;
+}
+
+.admin-inventory-status-filter select {
+  cursor: pointer;
+}
+
+.admin-inventory-adjustment textarea {
+  resize: vertical;
+}
+
+.admin-inventory-view-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #e8e5dc;
+}
+
+.admin-inventory-view-tabs [role='tab'] {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #596159;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-inventory-view-tabs [role='tab'].is-active {
+  border-bottom-color: #2d7652;
+  color: #20583c;
+}
+
+.admin-inventory-view-tabs [role='tab']:focus-visible {
+  outline: 2px solid #2d7652;
+  outline-offset: -2px;
+}
+
+.admin-inventory-refresh {
+  margin-left: auto;
+  margin-bottom: 5px;
+}
+
+.admin-inventory-search > span {
+  display: flex;
+  min-height: 39px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 1px solid #dcded7;
+  border-radius: 5px;
+}
+
+.admin-inventory-search svg {
+  flex: 0 0 auto;
+  color: #788078;
+}
+
+.admin-inventory-search input {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+}
+
+.admin-inventory-table td {
+  vertical-align: middle;
+}
+
+.admin-inventory-product {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+}
+
+.admin-inventory-product img {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 6px;
+  background: #f3f4f0;
+  object-fit: cover;
+}
+
+.admin-inventory-product small {
+  display: block;
+  margin-top: 4px;
+  color: #777e77;
+}
+
+.admin-inventory-history-table {
+  min-width: 860px;
+}
+
+.admin-inventory-history-sku {
+  display: block;
+  margin-top: 4px;
+  color: #777e77;
+}
+
+.admin-inventory-adjustment {
+  width: min(460px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  margin: auto;
+  padding: 24px;
+  border-radius: 9px;
+  background: #fbfaf7;
+  box-shadow: 0 14px 40px rgb(0 0 0 / 20%);
+}
+
+.admin-inventory-adjustment > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.admin-inventory-adjustment h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.admin-inventory-adjustment header .admin-muted {
+  margin: 6px 0 0;
+}
+
+.admin-inventory-adjustment form {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-inventory-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .admin-inventory-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-inventory-view-tabs {
+    flex-wrap: wrap;
+  }
+
+  .admin-inventory-summary {
+    grid-template-columns: 1fr;
+  }
+}

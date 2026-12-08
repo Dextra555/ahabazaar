@@ -61,6 +61,24 @@ function askSecret(question) {
   })
 }
 
+async function assignAdminRole(transaction, userId) {
+  const role = await transaction.role.upsert({
+    where: { key: 'ADMIN' },
+    update: {},
+    create: {
+      key: 'ADMIN',
+      name: 'Administrator',
+      description: 'Manages the Aha Bazaar catalog.',
+    },
+  })
+
+  await transaction.userRoleAssignment.upsert({
+    where: { userId_roleId: { userId, roleId: role.id } },
+    update: {},
+    create: { userId, roleId: role.id },
+  })
+}
+
 async function createAdmin() {
   if (!adminJwtSecret) {
     throw new Error('Set ADMIN_JWT_SECRET in backend/.env before creating an admin.')
@@ -71,9 +89,39 @@ async function createAdmin() {
     throw new Error('Enter a valid email address.')
   }
 
-  const existingUser = await prisma.user.findUnique({ where: { email } })
+  const existingUser = await prisma.user.findUnique({
+    where: { email },
+    select: {
+      id: true,
+      isActive: true,
+      roles: {
+        where: { role: { key: 'ADMIN' } },
+        select: { roleId: true },
+      },
+    },
+  })
   if (existingUser) {
-    throw new Error('That email already exists. Bootstrap only creates a new admin account.')
+    if (!existingUser.isActive) {
+      throw new Error('That account is inactive. Reactivate it before granting admin access.')
+    }
+
+    if (existingUser.roles.length) {
+      console.log(`Administrator access is already enabled for ${email}.`)
+      return
+    }
+
+    const confirmation = await ask(
+      `That account already exists. Type GRANT to give ${email} admin access: `,
+    )
+    if (confirmation !== 'GRANT') {
+      throw new Error('Admin access grant cancelled.')
+    }
+
+    await prisma.$transaction((transaction) =>
+      assignAdminRole(transaction, existingUser.id),
+    )
+    console.log(`Administrator access granted for ${email}.`)
+    return
   }
 
   const password = await askSecret('Admin password (12+ characters): ')
@@ -87,22 +135,11 @@ async function createAdmin() {
 
   const passwordHash = await bcrypt.hash(password, 12)
   await prisma.$transaction(async (transaction) => {
-    const role = await transaction.role.upsert({
-      where: { key: 'ADMIN' },
-      update: {},
-      create: {
-        key: 'ADMIN',
-        name: 'Administrator',
-        description: 'Manages the Aha Bazaar catalog.',
-      },
-    })
     const user = await transaction.user.create({
       data: { email, passwordHash },
       select: { id: true },
     })
-    await transaction.userRoleAssignment.create({
-      data: { userId: user.id, roleId: role.id },
-    })
+    await assignAdminRole(transaction, user.id)
   })
 
   console.log(`Administrator created for ${email}.`)

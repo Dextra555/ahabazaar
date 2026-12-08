@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { ArrowRight, Heart, Minus, Plus, ShoppingBasket, Trash2, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useStore } from '../store.jsx'
 
 const fmt = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
@@ -76,18 +77,28 @@ export default function CartDrawer() {
           ) : (
             <ul className="cart-list">
               {cart.map((item) => {
-                const isSaved = isWishlisted(item.id)
+                const isSaved = isWishlisted(item.productId || item.id)
                 return (
                   <li className="cart-item" key={item.id}>
-                    <div className="cart-item-thumb">
+                    <Link
+                      className="cart-item-thumb"
+                      to={`/products/${encodeURIComponent(item.productSlug || item.productId || item.id)}`}
+                      onClick={() => setCartOpen(false)}
+                    >
                       {item.imageUrl ? (
                         <img src={item.imageUrl} alt={item.name} loading="lazy" />
                       ) : (
                         <ShoppingBasket size={22} aria-hidden="true" />
                       )}
-                    </div>
+                    </Link>
                     <div className="cart-item-info">
-                      <p className="cart-item-name">{item.name}</p>
+                      <Link
+                        className="cart-item-name"
+                        to={`/products/${encodeURIComponent(item.productSlug || item.productId || item.id)}`}
+                        onClick={() => setCartOpen(false)}
+                      >
+                        {item.name}
+                      </Link>
                       <p className="cart-item-price">
                         {item.price != null ? fmt.format(item.price) : 'Price unavailable'}
                       </p>
@@ -117,7 +128,7 @@ export default function CartDrawer() {
                             : `Save ${item.name} for later`
                         }
                         aria-pressed={isSaved}
-                        onClick={() => toggleWishlist(item)}
+                        onClick={() => toggleWishlist({ ...item, id: item.productId || item.id })}
                       >
                         <Heart size={14} fill={isSaved ? 'currentColor' : 'none'} />
                         {isSaved ? 'Saved' : 'Save for later'}
@@ -162,15 +173,13 @@ export default function CartDrawer() {
                 style={{ width: `${Math.min((cartTotal / freeDeliveryThreshold) * 100, 100)}%` }}
               />
             </div>
-            <a
+            <Link
               className="btn-primary btn-checkout"
-              href="https://www.ahabazaar.co.uk/cart/"
-              target="_blank"
-              rel="noreferrer"
+              to="/checkout"
               onClick={() => setCartOpen(false)}
             >
               Checkout <ArrowRight size={16} aria-hidden="true" />
-            </a>
+            </Link>
           </div>
         )}
       </div>

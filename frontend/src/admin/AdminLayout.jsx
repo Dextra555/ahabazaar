@@ -2,12 +2,16 @@ import { useState } from 'react'
 import {
   ChevronDown,
   ClipboardList,
+  LayoutDashboard,
+  Megaphone,
   Menu,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
   Tag,
   X,
+  Users,
+  Warehouse,
 } from 'lucide-react'
 import './Admin.css'
 
@@ -49,17 +53,28 @@ function AdminSidebar({
           </button>
         </div>
 
-        <nav className="admin-sidebar-nav" aria-label="Catalog pages">
+        <nav className="admin-sidebar-nav" aria-label="Admin pages">
           <p className="admin-sidebar-section-label">WORKSPACE</p>
+          <button
+            className={`admin-sidebar-link admin-sidebar-dashboard${activeTab === 'dashboard' ? ' is-active' : ''}`}
+            type="button"
+            onClick={() => selectTab('dashboard')}
+            aria-current={activeTab === 'dashboard' ? 'page' : undefined}
+            title="Dashboard"
+          >
+            <LayoutDashboard size={17} aria-hidden="true" />
+            <span>Dashboard</span>
+          </button>
           <div className="admin-sidebar-group-row">
             <button
-              className={`admin-sidebar-group${activeTab !== 'orders' ? ' is-active' : ''}`}
+              className={`admin-sidebar-group${activeTab === 'products' || activeTab === 'categories' ? ' is-active' : ''}`}
               type="button"
               onClick={() => {
                 setCatalogExpanded(true)
                 selectTab('products')
               }}
               title="Catalog Management"
+              aria-current={activeTab === 'products' || activeTab === 'categories' ? 'page' : undefined}
             >
               <Package size={19} aria-hidden="true" />
               <span>Catalog Management</span>
@@ -105,6 +120,16 @@ function AdminSidebar({
             </div>
           )}
           <button
+            className={`admin-sidebar-link admin-sidebar-campaign-link${activeTab === 'campaigns' ? ' is-active' : ''}`}
+            type="button"
+            onClick={() => selectTab('campaigns')}
+            aria-current={activeTab === 'campaigns' ? 'page' : undefined}
+            title="Homepage campaigns"
+          >
+            <Megaphone size={17} aria-hidden="true" />
+            <span>Homepage campaigns</span>
+          </button>
+          <button
             className={`admin-sidebar-link${activeTab === 'orders' ? ' is-active' : ''}`}
             type="button"
             onClick={() => selectTab('orders')}
@@ -113,6 +138,26 @@ function AdminSidebar({
           >
             <ClipboardList size={17} aria-hidden="true" />
             <span>Orders</span>
+          </button>
+          <button
+            className={`admin-sidebar-link${activeTab === 'customers' ? ' is-active' : ''}`}
+            type="button"
+            onClick={() => selectTab('customers')}
+            aria-current={activeTab === 'customers' ? 'page' : undefined}
+            title="Customers"
+          >
+            <Users size={17} aria-hidden="true" />
+            <span>Customers</span>
+          </button>
+          <button
+            className={`admin-sidebar-link${activeTab === 'inventory' ? ' is-active' : ''}`}
+            type="button"
+            onClick={() => selectTab('inventory')}
+            aria-current={activeTab === 'inventory' ? 'page' : undefined}
+            title="Inventory"
+          >
+            <Warehouse size={17} aria-hidden="true" />
+            <span>Inventory</span>
           </button>
         </nav>
       </aside>
