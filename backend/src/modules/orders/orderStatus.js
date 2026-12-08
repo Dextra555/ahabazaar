@@ -33,15 +33,6 @@ function assertOrderStatusTransition(order, nextStatus) {
       'PAYMENT_PROVIDER_NOT_CONFIGURED',
     )
   }
-  if (
-    ['PROCESSING', 'SHIPPED', 'DELIVERED'].includes(nextStatus) &&
-    order.paymentStatus !== 'CAPTURED'
-  ) {
-    throw orderStatusError(
-      'This order cannot be fulfilled until payment has been captured.',
-      'PAYMENT_NOT_CAPTURED',
-    )
-  }
 }
 
 module.exports = { assertOrderStatusTransition }

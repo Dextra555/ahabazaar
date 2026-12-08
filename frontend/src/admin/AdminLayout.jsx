@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import {
   ChevronDown,
+  ClipboardList,
+  LayoutDashboard,
   Megaphone,
   Menu,
   Package,
@@ -51,16 +53,26 @@ function AdminSidebar({
 
         <nav className="admin-sidebar-nav" aria-label="Admin pages">
           <p className="admin-sidebar-section-label">WORKSPACE</p>
+          <button
+            className={`admin-sidebar-link admin-sidebar-dashboard${activeTab === 'dashboard' ? ' is-active' : ''}`}
+            type="button"
+            onClick={() => selectTab('dashboard')}
+            aria-current={activeTab === 'dashboard' ? 'page' : undefined}
+            title="Dashboard"
+          >
+            <LayoutDashboard size={17} aria-hidden="true" />
+            <span>Dashboard</span>
+          </button>
           <div className="admin-sidebar-group-row">
             <button
-              className={`admin-sidebar-group${activeTab !== 'campaigns' ? ' is-active' : ''}`}
+              className={`admin-sidebar-group${activeTab === 'products' || activeTab === 'categories' ? ' is-active' : ''}`}
               type="button"
               onClick={() => {
                 setCatalogExpanded(true)
                 selectTab('products')
               }}
               title="Catalog Management"
-              aria-current={activeTab !== 'campaigns' ? 'page' : undefined}
+              aria-current={activeTab === 'products' || activeTab === 'categories' ? 'page' : undefined}
             >
               <Package size={19} aria-hidden="true" />
               <span>Catalog Management</span>
@@ -114,6 +126,16 @@ function AdminSidebar({
           >
             <Megaphone size={17} aria-hidden="true" />
             <span>Homepage campaigns</span>
+          </button>
+          <button
+            className={`admin-sidebar-link${activeTab === 'orders' ? ' is-active' : ''}`}
+            type="button"
+            onClick={() => selectTab('orders')}
+            aria-current={activeTab === 'orders' ? 'page' : undefined}
+            title="Orders"
+          >
+            <ClipboardList size={17} aria-hidden="true" />
+            <span>Orders</span>
           </button>
         </nav>
       </aside>

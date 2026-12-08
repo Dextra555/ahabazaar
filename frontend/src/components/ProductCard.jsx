@@ -11,8 +11,10 @@ import {
   Star,
   Truck,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../store.jsx'
+import { useCustomerSession } from '../context/CustomerSessionContext.jsx'
+import { apiRequest } from '../services/api.js'
 import QuickView from './QuickView.jsx'
 
 const currencyFormatter = new Intl.NumberFormat('en-GB', {
@@ -45,7 +47,10 @@ function ProductCard({ product }) {
   const [failedImageUrl, setFailedImageUrl] = useState(null)
   const [added, setAdded] = useState(false)
   const [quickViewOpen, setQuickViewOpen] = useState(false)
+  const [actionError, setActionError] = useState('')
   const [quantity, setQuantity] = useState(1)
+  const navigate = useNavigate()
+  const { customer, refreshCartCount } = useCustomerSession()
   const {
     addToCart,
     toggleWishlist,
@@ -88,11 +93,36 @@ function ProductCard({ product }) {
   const wishlisted = isWishlisted(product.id)
   const isCompared = comparison.some((item) => item.id === product.id)
 
-  function handleAddToBasket(event) {
+  async function handleAddToBasket(event) {
     event.preventDefault()
-    addToCart(product, quantity)
-    setAdded(true)
-    window.setTimeout(() => setAdded(false), 1600)
+    setActionError('')
+    const variant = product.variants?.[0]
+    if (!variant?.id) {
+      setActionError('This product is not available to order right now.')
+      return
+    }
+    if (!customer) {
+      addToCart(product, quantity)
+      setAdded(true)
+      window.setTimeout(() => setAdded(false), 1600)
+      return
+    }
+    try {
+      await apiRequest('/cart/items', {
+        method: 'POST',
+        body: { variantId: variant.id, quantity },
+      })
+      await refreshCartCount()
+      setAdded(true)
+      window.setTimeout(() => setAdded(false), 1600)
+    } catch (error) {
+      if (error.status === 401) {
+        addToCart(product, quantity)
+        navigate('/login', { state: { from: { pathname: '/cart' } } })
+      } else {
+        setActionError(error.message)
+      }
+    }
   }
 
   function openQuickView() {
@@ -178,7 +208,7 @@ function ProductCard({ product }) {
             </p>
             <p className="product-delivery">
               <Truck size={13} aria-hidden="true" />
-              FREE delivery · 2–4 days
+              UK delivery from £4.99 · free over £50
             </p>
           </>
         ) : (
@@ -208,7 +238,7 @@ function ProductCard({ product }) {
           className={`product-add-button ${added ? 'is-added' : ''}`}
           type="button"
           onClick={handleAddToBasket}
-          disabled={outOfStock}
+          disabled={outOfStock || !product.variants?.length}
         >
           {added ? (
             <>
@@ -217,10 +247,11 @@ function ProductCard({ product }) {
           ) : (
             <>
               <ShoppingBasket size={15} aria-hidden="true" />
-              {outOfStock ? 'Out of stock' : 'Add to basket'}
+              {outOfStock ? 'Out of stock' : !product.variants?.length ? 'Unavailable' : 'Add to basket'}
             </>
           )}
         </button>
+        {actionError && <p className="store-form-error" role="alert">{actionError}</p>}
       </div>
 
       {quickViewOpen && (

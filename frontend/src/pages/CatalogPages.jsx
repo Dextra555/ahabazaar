@@ -8,6 +8,7 @@ import useApiRecord from '../hooks/useApiRecord.js'
 import useApiResource from '../hooks/useApiResource.js'
 import { apiRequest, resolveMediaUrl } from '../services/api.js'
 import { useCustomerSession } from '../context/CustomerSessionContext.jsx'
+import { useStore } from '../store.jsx'
 import './StorePages.css'
 
 function CatalogState({ error, retry }) {
@@ -304,6 +305,7 @@ function ProductDetailsPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { customer, refreshCartCount } = useCustomerSession()
+  const { addToCart: addGuestItem } = useStore()
   const { data: product, loading, error, retry } = useApiRecord(
     `/products/${encodeURIComponent(id)}`,
   )
@@ -324,7 +326,12 @@ function ProductDetailsPage() {
     setActionError('')
     setNotice('')
     if (!customer) {
-      navigate('/login')
+      const selectedVariant = product.variants.find((variant) => variant.id === variantId)
+      addGuestItem(
+        { ...product, variants: selectedVariant ? [selectedVariant] : [] },
+        quantity,
+      )
+      setNotice('Added to your basket. Sign in when you are ready to check out.')
       return
     }
     try {

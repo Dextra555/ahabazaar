@@ -68,21 +68,28 @@ export function StoreProvider({ children }) {
   const addToCart = useCallback(
     (product, quantity = 1) => {
       const quantityToAdd = Math.max(1, Math.floor(Number(quantity) || 1))
+      const variant = product.variants?.[0]
+      const variantId = variant?.id || null
+      const cartId = variantId || product.id
       setCart((current) => {
-        const existing = current.find((item) => item.id === product.id)
+        const existing = current.find((item) => item.id === cartId)
         if (existing) {
           return current.map((item) =>
-            item.id === product.id
-              ? { ...item, quantity: item.quantity + quantityToAdd }
+            item.id === cartId
+              ? { ...item, quantity: Math.min(99, item.quantity + quantityToAdd) }
               : item,
           )
         }
         return [
           ...current,
           {
-            id: product.id,
+            id: cartId,
+            productId: product.id,
+            variantId,
+            productSlug: product.slug || product.id,
+            variantName: variant?.name || null,
             name: product.name,
-            price: product.salePrice ?? product.priceRange?.min ?? product.price,
+            price: variant?.price ?? product.salePrice ?? product.priceRange?.min ?? product.price,
             imageUrl: product.imageUrl || null,
             quantity: quantityToAdd,
           },
@@ -100,13 +107,14 @@ export function StoreProvider({ children }) {
   const removeFromCart = useCallback((productId) => {
     setCart((current) => current.filter((item) => item.id !== productId))
   }, [])
+  const clearCart = useCallback(() => setCart([]), [])
 
   const setQuantity = useCallback((productId, quantity) => {
     setCart((current) =>
       current
         .map((item) =>
           item.id === productId
-            ? { ...item, quantity: Math.max(0, quantity) }
+            ? { ...item, quantity: Math.max(0, Math.min(99, quantity)) }
             : item,
         )
         .filter((item) => item.quantity > 0),
@@ -191,6 +199,7 @@ export function StoreProvider({ children }) {
       setCartOpen,
       addToCart,
       removeFromCart,
+      clearCart,
       setQuantity,
       wishlist,
       toggleWishlist,
@@ -212,6 +221,7 @@ export function StoreProvider({ children }) {
       cartOpen,
       addToCart,
       removeFromCart,
+      clearCart,
       setQuantity,
       wishlist,
       toggleWishlist,

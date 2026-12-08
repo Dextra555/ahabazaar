@@ -5,6 +5,7 @@ const {
   clearCart,
   getCart,
   removeCartItem,
+  syncGuestCart,
   updateCartItem,
 } = require('../modules/cart/cart.controller')
 
@@ -12,6 +13,7 @@ const router = express.Router()
 
 router.use(requireCustomer)
 router.get('/', getCart)
+router.post('/guest-sync', syncGuestCart)
 router.post('/items', addCartItem)
 router.put('/items/:variantId', updateCartItem)
 router.delete('/items/:variantId', removeCartItem)

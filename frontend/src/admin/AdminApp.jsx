@@ -3,7 +3,9 @@ import { ArrowLeft, LogOut, Plus, Search, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { apiRequest, apiUploadImage, resolveMediaUrl } from '../services/api.js'
 import AdminLayout from './AdminLayout.jsx'
+import AdminDashboard from './AdminDashboard.jsx'
 import CampaignManager from './CampaignManager.jsx'
+import AdminOrders from './AdminOrders.jsx'
 import ImageUploadField from './ImageUploadField.jsx'
 import './Admin.css'
 
@@ -378,7 +380,7 @@ function AdminApp() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
-  const [tab, setTab] = useState('products')
+  const [tab, setTab] = useState('dashboard')
   const [categories, setCategories] = useState([])
   const [records, setRecords] = useState([])
   const [loadedRequestKey, setLoadedRequestKey] = useState(null)
@@ -418,7 +420,7 @@ function AdminApp() {
   }, [])
 
   useEffect(() => {
-    if (!admin) return undefined
+    if (!admin || ['dashboard', 'orders'].includes(tab)) return undefined
     let active = true
     getAllCategories()
       .then((data) => {
@@ -433,11 +435,10 @@ function AdminApp() {
     return () => {
       active = false
     }
-  }, [admin, refreshKey])
+  }, [admin, refreshKey, tab])
 
   useEffect(() => {
-    if (!admin) return undefined
-    if (tab === 'campaigns') return undefined
+    if (!admin || ['campaigns', 'dashboard', 'orders'].includes(tab)) return undefined
     let active = true
     const params = new URLSearchParams({ page: String(page), limit: '20' })
     if (search) params.set('search', search)
@@ -463,7 +464,15 @@ function AdminApp() {
   }, [admin, requestKey, tab, page, search, statusFilter, categoryFilter])
   const isEditing = Boolean(editingProduct || editingCategory)
   const pageTitle =
-    tab === 'products' ? 'Products' : tab === 'categories' ? 'Categories' : 'Campaigns'
+    tab === 'dashboard'
+      ? 'Dashboard'
+      : tab === 'products'
+        ? 'Products'
+        : tab === 'categories'
+          ? 'Categories'
+          : tab === 'orders'
+            ? 'Orders'
+            : 'Campaigns'
 
   function changeTab(nextTab) {
     setTab(nextTab)
@@ -651,7 +660,7 @@ function AdminApp() {
       <header className="admin-topbar">
         <div>
           <p className="admin-eyebrow">AHA BAZAAR ADMIN</p>
-          <h1>Catalog management</h1>
+          <h1>{tab === 'dashboard' ? 'Dashboard' : tab === 'orders' ? 'Order management' : 'Catalog management'}</h1>
         </div>
         <div className="admin-top-actions">
           <span>{admin.email}</span>
@@ -660,19 +669,25 @@ function AdminApp() {
         </div>
       </header>
 
-      <nav className="admin-tabs" aria-label="Catalog management">
-        <button className={tab === 'products' ? 'is-active' : ''} type="button" onClick={() => changeTab('products')}>Products</button>
-        <button className={tab === 'categories' ? 'is-active' : ''} type="button" onClick={() => changeTab('categories')}>Categories</button>
-        <button className={tab === 'campaigns' ? 'is-active' : ''} type="button" onClick={() => changeTab('campaigns')}>Homepage campaigns</button>
-      </nav>
-
-      {notice && <p className="admin-notice" role="status">{notice}</p>}
-      {(categoryLoadError || visibleLoadError) && (
-        <p className="admin-form-error" role="alert">{categoryLoadError || visibleLoadError}</p>
+      {tab !== 'dashboard' && tab !== 'orders' && (
+        <nav className="admin-tabs" aria-label="Catalog management">
+          <button className={tab === 'products' ? 'is-active' : ''} type="button" onClick={() => changeTab('products')}>Products</button>
+          <button className={tab === 'categories' ? 'is-active' : ''} type="button" onClick={() => changeTab('categories')}>Categories</button>
+          <button className={tab === 'campaigns' ? 'is-active' : ''} type="button" onClick={() => changeTab('campaigns')}>Homepage campaigns</button>
+        </nav>
       )}
 
-      {tab === 'campaigns' ? (
+      {notice && <p className="admin-notice" role="status">{notice}</p>}
+      {((tab !== 'dashboard' && categoryLoadError) || visibleLoadError) && (
+        <p className="admin-form-error" role="alert">{visibleLoadError || categoryLoadError}</p>
+      )}
+
+      {tab === 'dashboard' ? (
+        <AdminDashboard />
+      ) : tab === 'campaigns' ? (
         <CampaignManager />
+      ) : tab === 'orders' ? (
+        <AdminOrders />
       ) : isEditing ? (
         editingProduct && tab === 'products' ? (
           <ProductEditor

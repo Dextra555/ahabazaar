@@ -44,6 +44,7 @@ model User {
   cart         Cart?
   wishlist     Wishlist?
   orders       Order[]
+  orderStatusChanges OrderStatusHistory[]
   createdAt    DateTime               @default(now()) @db.DateTime(3)
   updatedAt    DateTime               @updatedAt @db.DateTime(3)
 
@@ -325,6 +326,7 @@ model Order {
   user                User          @relation(fields: [userId], references: [id], onDelete: Restrict)
   items               OrderItem[]
   payments            Payment[]
+  statusHistory       OrderStatusHistory[]
   createdAt           DateTime      @default(now()) @db.DateTime(3)
   updatedAt           DateTime      @updatedAt @db.DateTime(3)
 
@@ -332,6 +334,21 @@ model Order {
   @@index([status, createdAt])
   @@index([paymentStatus, createdAt])
   @@index([trackingNumber])
+}
+
+model OrderStatusHistory {
+  id                 String      @id @default(cuid()) @db.VarChar(30)
+  orderId            String      @db.VarChar(30)
+  fromStatus         OrderStatus?
+  toStatus           OrderStatus
+  changedByUserId    String?     @db.VarChar(30)
+  note               String?     @db.VarChar(255)
+  order              Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy          User?       @relation(fields: [changedByUserId], references: [id], onDelete: SetNull)
+  createdAt          DateTime    @default(now()) @db.DateTime(3)
+
+  @@index([orderId, createdAt])
+  @@index([changedByUserId])
 }
 
 model OrderItem {

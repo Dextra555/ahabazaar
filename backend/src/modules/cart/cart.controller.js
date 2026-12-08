@@ -184,10 +184,63 @@ async function clearCart(req, res) {
   return getCart(req, res)
 }
 
+async function syncGuestCart(req, res) {
+  const items = req.body?.items
+  if (!Array.isArray(items) || items.length > 99) {
+    throw requestError('items must be an array containing no more than 99 entries.')
+  }
+  await prisma.$transaction(async (transaction) => {
+    const cart = await transaction.cart.upsert({
+      where: { userId: req.customer.id },
+      create: { userId: req.customer.id },
+      update: {},
+      select: { id: true },
+    })
+    for (const item of items) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        throw requestError('Every basket item must be an object.')
+      }
+      const quantity = parseQuantity(item.quantity)
+      let variantId = item.variantId
+      if (typeof variantId !== 'string' || !variantId.trim()) {
+        if (typeof item.productId !== 'string' || !item.productId.trim()) {
+          throw requestError('Each basket item must identify a product option.')
+        }
+        const product = await transaction.product.findFirst({
+          where: { id: item.productId, status: 'ACTIVE' },
+          select: {
+            variants: {
+              where: { isActive: true },
+              orderBy: { price: 'asc' },
+              take: 1,
+              select: { id: true },
+            },
+          },
+        })
+        variantId = product?.variants[0]?.id
+      }
+      if (typeof variantId !== 'string' || !variantId.trim() || variantId.length > 30) {
+        throw requestError('A basket product option is no longer available.', 409)
+      }
+      const variant = await getPurchasableVariant(transaction, variantId.trim())
+      ensureStock(variant, quantity)
+      await transaction.cartItem.upsert({
+        where: {
+          cartId_variantId: { cartId: cart.id, variantId: variant.id },
+        },
+        create: { cartId: cart.id, variantId: variant.id, quantity },
+        update: { quantity },
+      })
+    }
+  })
+  return getCart(req, res)
+}
+
 module.exports = {
   addCartItem,
   clearCart,
   getCart,
   removeCartItem,
+  syncGuestCart,
   updateCartItem,
 }

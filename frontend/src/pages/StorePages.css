@@ -380,6 +380,20 @@
   font-size: 13px;
 }
 
+.customer-form input[type='checkbox'] {
+  width: 16px;
+  min-height: 16px;
+  margin: 0;
+  padding: 0;
+}
+
+.customer-form .customer-check-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+}
+
 .customer-form input:focus {
   border-color: #4a7655;
   outline: 2px solid rgb(74 118 85 / 16%);

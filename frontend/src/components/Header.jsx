@@ -11,9 +11,10 @@ import {
   X,
 } from 'lucide-react'
 import { apiGet } from '../services/api.js'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import useApiResource from '../hooks/useApiResource.js'
 import { useStore } from '../store.jsx'
+import { useCustomerSession } from '../context/CustomerSessionContext.jsx'
 
 const currencyFormatter = new Intl.NumberFormat('en-GB', {
   style: 'currency',
@@ -124,7 +125,10 @@ function Header({
   const mobileSearchWrapRef = useRef(null)
   const [localSearchCategory, setLocalSearchCategory] = useState('')
   const searchCategory = searchCategorySlug ?? localSearchCategory
-  const { cartCount, cartTotal, setCartOpen, wishlist, theme, toggleTheme } = useStore()
+  const { cartCount: guestCartCount, cartTotal: guestCartTotal, setCartOpen, wishlist, theme, toggleTheme } = useStore()
+  const { customer, cartCount, cartSyncError } = useCustomerSession()
+  const navigate = useNavigate()
+  const displayedCartCount = customer && !cartSyncError ? cartCount : guestCartCount
   const { data: searchCategories } = useApiResource('/categories?limit=100')
   const announcements = campaign
     ? [
@@ -293,15 +297,17 @@ function Header({
           <button
             className="header-action basket-action header-action-button"
             type="button"
-            aria-label={`Open basket, ${cartCount} items, subtotal`}
-            onClick={() => setCartOpen(true)}
+            aria-label={`Open basket, ${displayedCartCount} items, subtotal`}
+            onClick={() => customer && !cartSyncError ? navigate('/cart') : setCartOpen(true)}
           >
             <span className="basket-icon-wrap">
               <ShoppingBasket size={20} aria-hidden="true" />
-              <span className="basket-count" aria-hidden="true">{cartCount}</span>
+              <span className="basket-count" aria-hidden="true">{displayedCartCount}</span>
             </span>
             <span className="basket-total-label">
-              {cartCount > 0 ? currencyFormatter.format(cartTotal) : 'Basket'}
+              {displayedCartCount > 0
+                ? customer && !cartSyncError ? 'View basket' : currencyFormatter.format(guestCartTotal)
+                : 'Basket'}
             </span>
           </button>
         </div>

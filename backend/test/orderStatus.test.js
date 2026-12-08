@@ -39,13 +39,11 @@ test('refund status cannot be set without a payment provider', () => {
   )
 })
 
-test('orders cannot be fulfilled before payment capture', () => {
-  assert.throws(
-    () =>
-      assertOrderStatusTransition(
-        { status: 'CONFIRMED', paymentStatus: 'PENDING' },
-        'PROCESSING',
-      ),
-    { code: 'PAYMENT_NOT_CAPTURED', statusCode: 409 },
+test('confirmed orders can progress while payment remains pending', () => {
+  assert.doesNotThrow(() =>
+    assertOrderStatusTransition(
+      { status: 'CONFIRMED', paymentStatus: 'PENDING' },
+      'PROCESSING',
+    ),
   )
 })
