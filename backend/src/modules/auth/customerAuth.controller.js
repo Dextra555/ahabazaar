@@ -86,6 +86,9 @@ function publicCustomer(user) {
 }
 
 async function register(req, res) {
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+    throw invalid('Registration input must be an object.')
+  }
   if (!adminJwtSecret) {
     return res.status(503).json({
       error: {
@@ -105,13 +108,14 @@ async function register(req, res) {
   if (!lastName || lastName.length > 100) {
     throw invalid('lastName is required and must be no longer than 100 characters.')
   }
-  let phone = null
-  if (req.body.phone !== undefined) {
-    if (typeof req.body.phone !== 'string' || req.body.phone.trim().length > 32) {
-      throw invalid('phone must be a string no longer than 32 characters.')
-    }
-    phone = req.body.phone.trim() || null
+  if (
+    typeof req.body.phone !== 'string' ||
+    !req.body.phone.trim() ||
+    req.body.phone.trim().length > 32
+  ) {
+    throw invalid('phone is required and must be no longer than 32 characters.')
   }
+  const phone = req.body.phone.trim()
 
   const passwordHash = await bcrypt.hash(password, 12)
   const role = await prisma.role.upsert({

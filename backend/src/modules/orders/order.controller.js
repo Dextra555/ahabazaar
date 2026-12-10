@@ -147,16 +147,16 @@ async function createCustomerOrder(req, res) {
         where: { id: req.body.addressId, userId: req.customer.id },
       }).then((address) => {
         if (!address) throw requestError('Saved address not found.', 404)
-        return {
-          shippingRecipient: address.recipientName,
-          shippingPhone: address.phone,
-          shippingLine1: address.line1,
-          shippingLine2: address.line2,
-          shippingCity: address.city,
-          shippingRegion: address.region,
-          shippingPostalCode: address.postalCode,
-          shippingCountryCode: address.countryCode,
-        }
+        return parseShippingAddress({
+          recipientName: address.recipientName,
+          phone: address.phone,
+          line1: address.line1,
+          line2: address.line2,
+          city: address.city,
+          region: address.region,
+          postalCode: address.postalCode,
+          countryCode: address.countryCode,
+        })
       })
     : parseShippingAddress(req.body?.shippingAddress)
   const customerNote = optionalText(req.body?.customerNote, 'customerNote', 2000)
@@ -245,6 +245,15 @@ async function createCustomerOrder(req, res) {
             toStatus: 'PENDING',
             changedByUserId: req.customer.id,
             note: 'Order placed by customer.',
+          },
+        },
+        payments: {
+          create: {
+            provider: 'manual',
+            method: 'pending',
+            status: 'PENDING',
+            amount: grandTotal,
+            currency: 'GBP',
           },
         },
       },

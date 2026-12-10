@@ -47,6 +47,7 @@ async function listAdminOrders(req, res) {
     ...(terms.length ? {
       AND: terms.map((term) => ({
         OR: [
+          { id: { contains: term } },
           { orderNumber: { contains: term } },
           { customerEmail: { contains: term } },
           { user: { is: { firstName: { contains: term } } } },

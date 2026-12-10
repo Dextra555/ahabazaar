@@ -157,7 +157,7 @@ function AdminOrders() {
         {loading ? <p className="admin-loading">Loading orders…</p> : error ? null : orders.length ? (
           <table className="admin-table admin-orders-table">
             <thead>
-              <tr><th>Order</th><th>Customer</th><th>Products</th><th>Total</th><th>Payment</th><th>Status</th><th>Placed</th><th /></tr>
+              <tr><th>Order</th><th>Customer</th><th>Delivery address</th><th>Products</th><th>Total</th><th>Payment</th><th>Status</th><th>Placed</th><th /></tr>
             </thead>
             <tbody>
               {orders.map((order) => (
@@ -167,6 +167,12 @@ function AdminOrders() {
                     <strong>{[order.customer.firstName, order.customer.lastName].filter(Boolean).join(' ') || 'Customer'}</strong>
                     <small>{order.customer.email}</small>
                     <small>{order.customer.phone || 'No phone provided'}</small>
+                  </td>
+                  <td>
+                    <strong>{order.shippingAddress.recipientName}</strong>
+                    <small>{order.shippingAddress.line1}{order.shippingAddress.line2 ? `, ${order.shippingAddress.line2}` : ''}</small>
+                    <small>{order.shippingAddress.city}{order.shippingAddress.region ? `, ${order.shippingAddress.region}` : ''} {order.shippingAddress.postalCode}</small>
+                    <small>{order.shippingAddress.countryCode}{order.shippingAddress.phone ? ` · ${order.shippingAddress.phone}` : ''}</small>
                   </td>
                   <td>{order.items.map((item) => `${item.productName} × ${item.quantity}`).join(', ')}</td>
                   <td>{currency.format(order.grandTotal)}</td>
@@ -218,6 +224,7 @@ function AdminOrders() {
                     <p>{selectedOrder.shippingAddress.line1}{selectedOrder.shippingAddress.line2 ? `, ${selectedOrder.shippingAddress.line2}` : ''}</p>
                     <p>{selectedOrder.shippingAddress.city}{selectedOrder.shippingAddress.region ? `, ${selectedOrder.shippingAddress.region}` : ''} {selectedOrder.shippingAddress.postalCode}</p>
                     <p>{selectedOrder.shippingAddress.countryCode}</p>
+                    <p>{selectedOrder.shippingAddress.phone || 'No delivery phone provided'}</p>
                   </section>
                 </div>
                 <h3>Products</h3>

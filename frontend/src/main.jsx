@@ -19,6 +19,7 @@ import {
   AuthPage,
   CartPage,
   CheckoutPage,
+  CustomerAddressesPage,
   OrderDetailPage,
   WishlistPage,
 } from './pages/CustomerPages.jsx'
@@ -40,6 +41,7 @@ createRoot(document.getElementById('root')).render(
           <Route path="/register" element={<AuthPage register />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/account/orders" element={<AccountOrdersPage />} />
+          <Route path="/account/addresses" element={<CustomerAddressesPage />} />
           <Route path="/account/orders/:id" element={<OrderDetailPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/wishlist" element={<WishlistPage />} />

@@ -24,7 +24,12 @@ function parseAddress(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw invalid('Address input must be an object.')
   }
-  const countryCode = text(body.countryCode || 'GB', 'countryCode', 2, true)
+  const countryCode = text(
+    body.countryCode === undefined ? 'GB' : body.countryCode,
+    'countryCode',
+    2,
+    true,
+  )
   if (!/^[A-Za-z]{2}$/.test(countryCode)) {
     throw invalid('countryCode must contain two letters.')
   }
@@ -45,6 +50,12 @@ function parseAddress(body) {
   }
 }
 
+async function lockCustomerAddresses(transaction, userId) {
+  await transaction.$queryRaw`
+    SELECT id FROM \`User\` WHERE id = ${userId} FOR UPDATE
+  `
+}
+
 async function listCustomerAddresses(req, res) {
   const addresses = await prisma.address.findMany({
     where: { userId: req.customer.id },
@@ -56,17 +67,144 @@ async function listCustomerAddresses(req, res) {
 async function createCustomerAddress(req, res) {
   const data = parseAddress(req.body)
   const address = await prisma.$transaction(async (transaction) => {
-    if (data.isDefaultShipping) {
+    await lockCustomerAddresses(transaction, req.customer.id)
+    const addressCount = await transaction.address.count({
+      where: { userId: req.customer.id },
+    })
+    const isDefaultShipping = data.isDefaultShipping || addressCount === 0
+    if (isDefaultShipping) {
       await transaction.address.updateMany({
         where: { userId: req.customer.id, isDefaultShipping: true },
         data: { isDefaultShipping: false },
       })
     }
     return transaction.address.create({
-      data: { ...data, userId: req.customer.id },
+      data: { ...data, isDefaultShipping, userId: req.customer.id },
     })
   })
   return res.status(201).json({ data: address })
 }
 
-module.exports = { createCustomerAddress, listCustomerAddresses, parseAddress }
+async function updateCustomerAddress(req, res) {
+  const data = parseAddress(req.body)
+  const address = await prisma.$transaction(async (transaction) => {
+    await lockCustomerAddresses(transaction, req.customer.id)
+    const existing = await transaction.address.findFirst({
+      where: { id: req.params.id, userId: req.customer.id },
+      select: { id: true, isDefaultShipping: true },
+    })
+    if (!existing) {
+      const error = new Error('Address not found.')
+      error.statusCode = 404
+      error.code = 'ADDRESS_NOT_FOUND'
+      throw error
+    }
+    if (data.isDefaultShipping) {
+      await transaction.address.updateMany({
+        where: { userId: req.customer.id, isDefaultShipping: true },
+        data: { isDefaultShipping: false },
+      })
+    }
+    let updated = await transaction.address.update({
+      where: { id: existing.id },
+      data,
+    })
+    if (existing.isDefaultShipping && !data.isDefaultShipping) {
+      const replacement = await transaction.address.findFirst({
+        where: { userId: req.customer.id, id: { not: existing.id } },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true },
+      })
+      if (replacement) {
+        await transaction.address.update({
+          where: { id: replacement.id },
+          data: { isDefaultShipping: true },
+        })
+      } else {
+        updated = await transaction.address.update({
+          where: { id: existing.id },
+          data: { isDefaultShipping: true },
+        })
+      }
+    } else if (!data.isDefaultShipping) {
+      const defaultCount = await transaction.address.count({
+        where: { userId: req.customer.id, isDefaultShipping: true },
+      })
+      if (!defaultCount) {
+        return transaction.address.update({
+          where: { id: existing.id },
+          data: { isDefaultShipping: true },
+        })
+      }
+    }
+    return updated
+  })
+  return res.json({ data: address })
+}
+
+async function setDefaultCustomerAddress(req, res) {
+  const address = await prisma.$transaction(async (transaction) => {
+    await lockCustomerAddresses(transaction, req.customer.id)
+    const existing = await transaction.address.findFirst({
+      where: { id: req.params.id, userId: req.customer.id },
+      select: { id: true },
+    })
+    if (!existing) {
+      const error = new Error('Address not found.')
+      error.statusCode = 404
+      error.code = 'ADDRESS_NOT_FOUND'
+      throw error
+    }
+    await transaction.address.updateMany({
+      where: { userId: req.customer.id, isDefaultShipping: true },
+      data: { isDefaultShipping: false },
+    })
+    return transaction.address.update({
+      where: { id: existing.id },
+      data: { isDefaultShipping: true },
+    })
+  })
+  return res.json({ data: address })
+}
+
+async function deleteCustomerAddress(req, res) {
+  const result = await prisma.$transaction(async (transaction) => {
+    await lockCustomerAddresses(transaction, req.customer.id)
+    const existing = await transaction.address.findFirst({
+      where: { id: req.params.id, userId: req.customer.id },
+      select: { id: true, isDefaultShipping: true },
+    })
+    if (!existing) {
+      const error = new Error('Address not found.')
+      error.statusCode = 404
+      error.code = 'ADDRESS_NOT_FOUND'
+      throw error
+    }
+    await transaction.address.delete({ where: { id: existing.id } })
+    if (existing.isDefaultShipping) {
+      const nextAddress = await transaction.address.findFirst({
+        where: { userId: req.customer.id },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true },
+      })
+      if (nextAddress) {
+        await transaction.address.update({
+          where: { id: nextAddress.id },
+          data: { isDefaultShipping: true },
+        })
+      }
+    }
+    return { deleted: true, id: existing.id }
+  })
+  return res.json({ data: result })
+}
+
+module.exports = {
+  createCustomerAddress,
+  deleteCustomerAddress,
+  lockCustomerAddresses,
+  listCustomerAddresses,
+  parseAddress,
+  setDefaultCustomerAddress,
+  updateCustomerAddress,
+}

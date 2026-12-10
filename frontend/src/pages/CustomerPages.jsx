@@ -129,6 +129,7 @@ function AuthPage({ register = false }) {
                   type="tel"
                   autoComplete="tel"
                   maxLength={32}
+                  required
                   value={values.phone}
                   onChange={(event) => setValues({ ...values, phone: event.target.value })}
                 />
@@ -218,6 +219,7 @@ function AccountPage() {
           <nav className="account-nav" aria-label="Account navigation">
             <Link className="is-current" to="/account">Profile</Link>
             <Link to="/account/orders">Your orders</Link>
+            <Link to="/account/addresses">Delivery addresses</Link>
             <Link to="/wishlist">Wishlist</Link>
             <Link to="/cart">Basket</Link>
             <button type="button" onClick={signOut}>Sign out</button>
@@ -395,6 +397,231 @@ function CartPage() {
             <Link className="button button-green" to="/products">Browse products</Link>
           </div>
         )}
+      </main>
+    </CustomerLayout>
+  )
+}
+
+const blankAddress = {
+  label: '',
+  recipientName: '',
+  phone: '',
+  line1: '',
+  line2: '',
+  city: '',
+  region: '',
+  postalCode: '',
+  countryCode: 'GB',
+  isDefaultShipping: false,
+}
+
+function CustomerAddressesPage() {
+  const { customer } = useCustomerSession()
+  const { data: addresses, loading, error, retry } =
+    useApiResource(customer ? '/addresses' : '')
+  const [editingAddress, setEditingAddress] = useState(null)
+  const [formError, setFormError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [busyAddressId, setBusyAddressId] = useState('')
+
+  if (!customer) return <AccountRequired />
+
+  async function saveAddress(event) {
+    event.preventDefault()
+    setSaving(true)
+    setFormError('')
+    setNotice('')
+    try {
+      const updating = Boolean(editingAddress?.id)
+      await apiRequest(
+        updating
+          ? `/addresses/${encodeURIComponent(editingAddress.id)}`
+          : '/addresses',
+        {
+          method: updating ? 'PUT' : 'POST',
+          body: {
+            ...editingAddress,
+            isDefaultShipping:
+              editingAddress.isDefaultShipping || addresses.length === 0,
+          },
+        },
+      )
+      setEditingAddress(null)
+      setNotice(updating ? 'Delivery address updated.' : 'Delivery address saved.')
+      retry()
+    } catch (requestError) {
+      setFormError(requestError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function setDefault(address) {
+    setBusyAddressId(address.id)
+    setFormError('')
+    setNotice('')
+    try {
+      await apiRequest(`/addresses/${encodeURIComponent(address.id)}/default`, {
+        method: 'PATCH',
+        body: {},
+      })
+      setNotice(`${address.label || address.recipientName} is now your default delivery address.`)
+      retry()
+    } catch (requestError) {
+      setFormError(requestError.message)
+    } finally {
+      setBusyAddressId('')
+    }
+  }
+
+  async function deleteAddress(address) {
+    if (!window.confirm(`Delete the address “${address.label || address.recipientName}”?`)) return
+    setBusyAddressId(address.id)
+    setFormError('')
+    setNotice('')
+    try {
+      await apiRequest(`/addresses/${encodeURIComponent(address.id)}`, {
+        method: 'DELETE',
+      })
+      if (editingAddress?.id === address.id) setEditingAddress(null)
+      setNotice('Delivery address deleted.')
+      retry()
+    } catch (requestError) {
+      setFormError(requestError.message)
+    } finally {
+      setBusyAddressId('')
+    }
+  }
+
+  function updateField(key, value) {
+    setEditingAddress((current) => ({ ...current, [key]: value }))
+  }
+
+  return (
+    <CustomerLayout>
+      <main className="store-page page-shell">
+        <PageHeading eyebrow="YOUR ACCOUNT" title="Delivery addresses">
+          Save and manage the addresses you use at checkout.
+        </PageHeading>
+        <div className="account-grid">
+          <nav className="account-nav" aria-label="Account navigation">
+            <Link to="/account">Profile</Link>
+            <Link to="/account/orders">Your orders</Link>
+            <Link className="is-current" to="/account/addresses">Delivery addresses</Link>
+            <Link to="/wishlist">Wishlist</Link>
+            <Link to="/cart">Basket</Link>
+          </nav>
+          <section className="customer-addresses">
+            {formError && <p className="store-form-error" role="alert">{formError}</p>}
+            {notice && <p className="store-form-notice" role="status">{notice}</p>}
+            <div className="customer-address-heading">
+              <h2>{editingAddress ? (editingAddress.id ? 'Edit address' : 'Add address') : 'Saved addresses'}</h2>
+              {!editingAddress && (
+                <button
+                  className="button button-green"
+                  type="button"
+                  onClick={() => {
+                    setFormError('')
+                    setEditingAddress({ ...blankAddress, isDefaultShipping: addresses.length === 0 })
+                  }}
+                >
+                  Add delivery address
+                </button>
+              )}
+            </div>
+            {editingAddress ? (
+              <form className="customer-form" onSubmit={saveAddress}>
+                <label>
+                  Address label <span className="customer-optional">(optional)</span>
+                  <input maxLength={100} value={editingAddress.label || ''} onChange={(event) => updateField('label', event.target.value)} placeholder="Home, work…" />
+                </label>
+                <label>
+                  Recipient name
+                  <input required maxLength={150} autoComplete="name" value={editingAddress.recipientName} onChange={(event) => updateField('recipientName', event.target.value)} />
+                </label>
+                <label>
+                  Phone <span className="customer-optional">(optional)</span>
+                  <input type="tel" maxLength={32} autoComplete="tel" value={editingAddress.phone || ''} onChange={(event) => updateField('phone', event.target.value)} />
+                </label>
+                <label>
+                  Address line 1
+                  <input required maxLength={255} autoComplete="address-line1" value={editingAddress.line1} onChange={(event) => updateField('line1', event.target.value)} />
+                </label>
+                <label>
+                  Address line 2 <span className="customer-optional">(optional)</span>
+                  <input maxLength={255} autoComplete="address-line2" value={editingAddress.line2 || ''} onChange={(event) => updateField('line2', event.target.value)} />
+                </label>
+                <div className="customer-form-row">
+                  <label>
+                    Town or city
+                    <input required maxLength={100} autoComplete="address-level2" value={editingAddress.city} onChange={(event) => updateField('city', event.target.value)} />
+                  </label>
+                  <label>
+                    County <span className="customer-optional">(optional)</span>
+                    <input maxLength={100} autoComplete="address-level1" value={editingAddress.region || ''} onChange={(event) => updateField('region', event.target.value)} />
+                  </label>
+                </div>
+                <div className="customer-form-row">
+                  <label>
+                    Postcode
+                    <input required maxLength={24} autoComplete="postal-code" value={editingAddress.postalCode} onChange={(event) => updateField('postalCode', event.target.value)} />
+                  </label>
+                  <label>
+                    Country code
+                    <input required pattern="[A-Za-z]{2}" title="Enter a two-letter country code, such as GB." maxLength={2} autoComplete="country" value={editingAddress.countryCode} onChange={(event) => updateField('countryCode', event.target.value.toUpperCase())} />
+                  </label>
+                </div>
+                <label className="customer-check-label">
+                  <input type="checkbox" checked={editingAddress.isDefaultShipping} onChange={(event) => updateField('isDefaultShipping', event.target.checked)} />
+                  Make this my default delivery address
+                </label>
+                <div className="customer-address-form-actions">
+                  <button className="button button-outline" type="button" onClick={() => setEditingAddress(null)} disabled={saving}>Cancel</button>
+                  <button className="button button-green" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save address'}</button>
+                </div>
+              </form>
+            ) : loading ? (
+              <p className="store-loading" role="status">Loading your delivery addresses…</p>
+            ) : error ? (
+              <div className="store-state store-error" role="alert">
+                <p>We couldn’t load your addresses: {error}</p>
+                <button type="button" onClick={retry}>Try again</button>
+              </div>
+            ) : addresses.length ? (
+              <div className="customer-address-list">
+                {addresses.map((savedAddress) => (
+                  <article className="customer-address-card" key={savedAddress.id}>
+                    <div>
+                      <div className="customer-address-card-heading">
+                        <h3>{savedAddress.label || savedAddress.recipientName}</h3>
+                        {savedAddress.isDefaultShipping && <span className="order-status">Default</span>}
+                      </div>
+                      <p>{savedAddress.recipientName}</p>
+                      {savedAddress.phone && <p>{savedAddress.phone}</p>}
+                      <p>{savedAddress.line1}{savedAddress.line2 ? `, ${savedAddress.line2}` : ''}</p>
+                      <p>{savedAddress.city}{savedAddress.region ? `, ${savedAddress.region}` : ''} {savedAddress.postalCode}</p>
+                      <p>{savedAddress.countryCode}</p>
+                    </div>
+                    <div className="customer-address-actions">
+                      {!savedAddress.isDefaultShipping && (
+                        <button className="admin-text-button" type="button" disabled={busyAddressId === savedAddress.id} onClick={() => setDefault(savedAddress)}>
+                          {busyAddressId === savedAddress.id ? 'Saving…' : 'Make default'}
+                        </button>
+                      )}
+                      <button className="admin-text-button" type="button" onClick={() => setEditingAddress({ ...savedAddress })}>Edit</button>
+                      <button className="account-remove-button" type="button" disabled={busyAddressId === savedAddress.id} onClick={() => deleteAddress(savedAddress)}>Delete</button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="catalog-empty">
+                <p>You haven’t saved a delivery address yet.</p>
+              </div>
+            )}
+          </section>
+        </div>
       </main>
     </CustomerLayout>
   )
@@ -667,13 +894,18 @@ function OrdersPage() {
         ) : orders.length ? (
           <div className="orders-table-wrap">
             <table className="orders-table">
-              <thead><tr><th>Order</th><th>Date</th><th>Items</th><th>Total</th><th>Status</th><th /></tr></thead>
+              <thead><tr><th>Order</th><th>Date</th><th>Items</th><th>Delivery address</th><th>Total</th><th>Status</th><th /></tr></thead>
               <tbody>
                 {orders.map((order) => (
                   <tr key={order.id}>
                     <td>{order.orderNumber}</td>
                     <td>{new Date(order.createdAt).toLocaleString('en-GB')}</td>
                     <td>{order.items.map((item) => `${item.productName} × ${item.quantity}`).join(', ')}</td>
+                    <td>
+                      {order.shippingAddress.recipientName}<br />
+                      {order.shippingAddress.line1}{order.shippingAddress.line2 ? `, ${order.shippingAddress.line2}` : ''}<br />
+                      {order.shippingAddress.city}{order.shippingAddress.region ? `, ${order.shippingAddress.region}` : ''} {order.shippingAddress.postalCode}, {order.shippingAddress.countryCode}
+                    </td>
                     <td>{currency.format(order.grandTotal)}</td>
                     <td><span className="order-status">{order.status}</span><small>{order.paymentStatus.toLowerCase()} payment</small></td>
                     <td><Link to={`/account/orders/${encodeURIComponent(order.id)}`}>View order</Link></td>
@@ -756,6 +988,7 @@ export {
   AuthPage,
   CartPage,
   CheckoutPage,
+  CustomerAddressesPage,
   OrderDetailPage,
   OrdersPage,
   WishlistPage,

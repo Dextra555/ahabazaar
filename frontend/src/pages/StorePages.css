@@ -657,6 +657,99 @@
   max-width: 920px;
 }
 
+.customer-addresses {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 16px;
+}
+
+.customer-address-heading,
+.customer-address-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.customer-address-heading h2,
+.customer-address-card h3 {
+  margin: 0;
+  color: #30362f;
+  font-size: 17px;
+}
+
+.customer-address-heading .button {
+  min-height: 38px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+.customer-address-list {
+  display: grid;
+  gap: 12px;
+}
+
+.customer-address-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 17px;
+  border: 1px solid #e9e6de;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.customer-address-card p {
+  margin: 5px 0 0;
+  color: #666b63;
+  font-size: 12px;
+}
+
+.customer-address-actions,
+.customer-address-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.customer-address-actions button {
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #35623d;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.customer-address-actions button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.customer-address-actions .account-remove-button {
+  color: #9b4136;
+}
+
+.customer-address-form-actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 620px) {
+  .customer-address-card {
+    flex-direction: column;
+  }
+
+  .customer-address-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 .account-product-item {
   grid-template-columns: 84px minmax(0, 1fr) auto;
 }
