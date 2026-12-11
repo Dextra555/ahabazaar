@@ -4,7 +4,10 @@ const {
   createCustomerAddress,
   deleteCustomerAddress,
   listCustomerAddresses,
+<<<<<<< HEAD
   setDefaultCustomerAddress,
+=======
+>>>>>>> origin/logi-work
   updateCustomerAddress,
 } = require('../modules/customers/address.controller')
 
@@ -14,7 +17,10 @@ router.use(requireCustomer)
 router.get('/', listCustomerAddresses)
 router.post('/', createCustomerAddress)
 router.put('/:id', updateCustomerAddress)
+<<<<<<< HEAD
 router.patch('/:id/default', setDefaultCustomerAddress)
+=======
+>>>>>>> origin/logi-work
 router.delete('/:id', deleteCustomerAddress)
 
 module.exports = router

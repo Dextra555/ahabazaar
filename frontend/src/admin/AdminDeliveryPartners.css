@@ -1,0 +1,230 @@
+.admin-delivery-partners {
+  display: grid;
+  gap: 18px;
+}
+
+.admin-delivery-partners-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.admin-delivery-partners-heading h2 {
+  margin: 0;
+  color: #252a25;
+  font-size: 24px;
+}
+
+.admin-delivery-partners-heading .admin-muted {
+  margin: 6px 0 0;
+}
+
+.admin-delivery-partners-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(460px, 100%);
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid #dcded7;
+  border-radius: 6px;
+  background: #fff;
+  color: #788078;
+}
+
+.admin-delivery-partners-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: #252a25;
+  font: inherit;
+}
+
+.admin-delivery-partners-table td {
+  vertical-align: middle;
+}
+
+.admin-delivery-partner-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+}
+
+.admin-delivery-partner-identity > img,
+.admin-delivery-partner-identity > span {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf2e8;
+  color: #2e5935;
+  object-fit: cover;
+  font-weight: 800;
+}
+
+.admin-delivery-partner-identity small {
+  display: block;
+  margin-top: 3px;
+  color: #788078;
+}
+
+.admin-delivery-partner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  min-width: 190px;
+}
+
+.admin-delivery-partner-actions .admin-text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.admin-delivery-partner-actions .is-danger {
+  color: #a63b34;
+}
+
+.admin-delivery-badge {
+  display: inline-flex;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #eff1ed;
+  color: #586157;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.admin-delivery-badge.is-active,
+.admin-delivery-badge.is-available {
+  background: #e5f4e8;
+  color: #24713c;
+}
+
+.admin-delivery-badge.is-inactive,
+.admin-delivery-badge.is-offline {
+  background: #f1efeb;
+  color: #77736a;
+}
+
+.admin-delivery-badge.is-busy {
+  background: #fff1d8;
+  color: #92610c;
+}
+
+.admin-delivery-partner-backdrop {
+  position: fixed;
+  z-index: 85;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: rgb(21 29 24 / 46%);
+}
+
+.admin-delivery-partner-editor {
+  width: min(680px, 100%);
+  height: 100%;
+  overflow: auto;
+  padding: 26px;
+  background: #fbfaf7;
+  box-shadow: -10px 0 32px rgb(0 0 0 / 15%);
+}
+
+.admin-delivery-partner-editor > header,
+.admin-delivery-partner-editor > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.admin-delivery-partner-editor > header {
+  margin-bottom: 20px;
+}
+
+.admin-delivery-partner-editor h2 {
+  margin: 0;
+  font-size: 23px;
+}
+
+.admin-delivery-partner-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.admin-delivery-partner-form-grid > label,
+.admin-delivery-profile-image > label {
+  display: grid;
+  gap: 6px;
+  color: #596159;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-delivery-partner-form-grid input,
+.admin-delivery-partner-form-grid select,
+.admin-delivery-partner-form-grid textarea {
+  width: 100%;
+  min-height: 39px;
+  padding: 8px 10px;
+  border: 1px solid #dcded7;
+  border-radius: 5px;
+  background: #fff;
+  color: #252a25;
+  font: inherit;
+}
+
+.admin-delivery-partner-form-grid textarea {
+  resize: vertical;
+}
+
+.admin-delivery-partner-form-grid .is-full,
+.admin-delivery-profile-image.is-full {
+  grid-column: 1 / -1;
+}
+
+.admin-delivery-profile-image > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.admin-delivery-profile-image img {
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.admin-delivery-partner-editor > footer {
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+@media (max-width: 680px) {
+  .admin-delivery-partners-heading {
+    flex-direction: column;
+  }
+
+  .admin-delivery-partner-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-delivery-partner-form-grid .is-full,
+  .admin-delivery-profile-image.is-full {
+    grid-column: auto;
+  }
+
+  .admin-delivery-partner-editor {
+    padding: 18px;
+  }
+}

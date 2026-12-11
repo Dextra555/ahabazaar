@@ -1,14 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ChevronDown,
   ClipboardList,
+  Image,
   LayoutDashboard,
   Megaphone,
   Menu,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
+  Sparkles,
   Tag,
+  Truck,
   X,
   Users,
   Warehouse,
@@ -120,6 +123,16 @@ function AdminSidebar({
             </div>
           )}
           <button
+            className={`admin-sidebar-link${activeTab === 'homepage-banners' ? ' is-active' : ''}`}
+            type="button"
+            onClick={() => selectTab('homepage-banners')}
+            aria-current={activeTab === 'homepage-banners' ? 'page' : undefined}
+            title="Home Page Banners"
+          >
+            <Image size={17} aria-hidden="true" />
+            <span>Home Page Banners</span>
+          </button>
+          <button
             className={`admin-sidebar-link admin-sidebar-campaign-link${activeTab === 'campaigns' ? ' is-active' : ''}`}
             type="button"
             onClick={() => selectTab('campaigns')}
@@ -130,6 +143,16 @@ function AdminSidebar({
             <span>Homepage campaigns</span>
           </button>
           <button
+            className={`admin-sidebar-link${activeTab === 'latest-arrivals' ? ' is-active' : ''}`}
+            type="button"
+            onClick={() => selectTab('latest-arrivals')}
+            aria-current={activeTab === 'latest-arrivals' ? 'page' : undefined}
+            title="Latest Arrivals"
+          >
+            <Sparkles size={17} aria-hidden="true" />
+            <span>Latest Arrivals</span>
+          </button>
+          <button
             className={`admin-sidebar-link${activeTab === 'orders' ? ' is-active' : ''}`}
             type="button"
             onClick={() => selectTab('orders')}
@@ -138,6 +161,16 @@ function AdminSidebar({
           >
             <ClipboardList size={17} aria-hidden="true" />
             <span>Orders</span>
+          </button>
+          <button
+            className={`admin-sidebar-link${activeTab === 'delivery-partners' ? ' is-active' : ''}`}
+            type="button"
+            onClick={() => selectTab('delivery-partners')}
+            aria-current={activeTab === 'delivery-partners' ? 'page' : undefined}
+            title="Delivery Partners"
+          >
+            <Truck size={17} aria-hidden="true" />
+            <span>Delivery Partners</span>
           </button>
           <button
             className={`admin-sidebar-link${activeTab === 'customers' ? ' is-active' : ''}`}
@@ -177,6 +210,22 @@ function AdminSidebar({
 function AdminLayout({ activeTab, onSelectTab, children }) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+
+  useEffect(() => {
+    if (!mobileOpen) return undefined
+
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') setMobileOpen(false)
+    }
+
+    document.addEventListener('keydown', closeOnEscape)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [mobileOpen])
 
   return (
     <div className="admin-layout">

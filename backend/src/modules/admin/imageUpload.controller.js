@@ -64,13 +64,17 @@ async function deleteUploadedImage(req, res) {
   }
 
   const imageUrl = getPublicImageUrl(filename)
-  const [productImageCount, categoryImageCount, campaignCount] = await Promise.all([
+  const [productImageCount, categoryImageCount, campaignCount, homepageBannerCount, deliveryPartnerCount] = await Promise.all([
     prisma.productImage.count({ where: { url: imageUrl } }),
     prisma.category.count({ where: { imageUrl } }),
     prisma.homepageCampaign.count({ where: { heroImageUrl: imageUrl } }),
+    prisma.homepageBanner.count({
+      where: { OR: [{ imageUrl }, { mobileImageUrl: imageUrl }] },
+    }),
+    prisma.deliveryPartner.count({ where: { profileImageUrl: imageUrl } }),
   ])
-  if (productImageCount || categoryImageCount || campaignCount) {
-    throw badRequest('The image is still attached to a catalog record or homepage campaign.', 409)
+  if (productImageCount || categoryImageCount || campaignCount || homepageBannerCount || deliveryPartnerCount) {
+    throw badRequest('The image is still attached to a catalog record, homepage banner, campaign, or delivery partner.', 409)
   }
 
   try {

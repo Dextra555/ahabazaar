@@ -162,6 +162,24 @@ function buildProductWhere(filters, options = {}) {
       { name: { contains: filters.search } },
       { description: { contains: filters.search } },
       { brand: { contains: filters.search } },
+      {
+        variants: {
+          some: {
+            isActive: true,
+            sku: { contains: filters.search },
+          },
+        },
+      },
+      {
+        categories: {
+          some: {
+            category: {
+              isActive: true,
+              name: { contains: filters.search },
+            },
+          },
+        },
+      },
     ]
   }
 
@@ -356,6 +374,7 @@ async function getProductById(req, res) {
 }
 
 module.exports = {
+  buildProductWhere,
   getBestSellingProducts,
   getCategoryProducts,
   getActiveCampaignProducts,

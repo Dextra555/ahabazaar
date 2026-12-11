@@ -1265,6 +1265,120 @@ main {
   color: #fff;
 }
 
+.product-card-add-row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
+@media (max-width: 760px) {
+  .product-card-add-row {
+    grid-template-columns: 86px minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .product-card-add-row .product-quantity-control {
+    width: 86px;
+    justify-content: space-between;
+  }
+
+  .product-card-add-row .product-quantity-control button {
+    width: 24px;
+    height: 24px;
+  }
+
+  .product-card-stepper {
+    min-height: 40px;
+  }
+
+  .drawer-panel {
+    width: 100%;
+  }
+
+  .drawer-header,
+  .drawer-body,
+  .drawer-footer {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+
+.product-card-add-row .product-add-button {
+  width: 100%;
+  margin-top: 0;
+}
+
+.product-card-stepper,
+.product-detail-stepper {
+  display: grid;
+  min-height: 46px;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #17352b;
+  color: #fff;
+  box-shadow: 0 8px 18px rgb(23 53 43 / 12%);
+}
+
+.product-card-stepper {
+  width: 100%;
+  min-height: 38px;
+  margin-top: auto;
+  grid-template-columns: 42px 1fr 42px;
+  border-radius: 8px;
+}
+
+.product-card-stepper button,
+.product-detail-stepper button {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.product-card-stepper button:disabled,
+.product-detail-stepper button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.product-card-stepper button:hover:not(:disabled),
+.product-detail-stepper button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 10%);
+}
+
+.product-card-stepper output,
+.product-detail-stepper output {
+  min-width: 20px;
+  color: #fff;
+  font-weight: 800;
+  text-align: center;
+}
+
+.product-detail-quantity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 8px 0 4px;
+  color: #62665f;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.product-detail-quantity-row .product-detail-stepper,
+.product-detail-stepper {
+  width: 132px;
+}
+
 /* ── Promo / feature blocks ─────────────────────────────── */
 .promo-section {
   position: relative;
@@ -1347,9 +1461,27 @@ main {
   background: #103a2d;
 }
 
+.home-banner-loading {
+  background: linear-gradient(100deg, #ebe9e2 25%, #f7f5ef 45%, #ebe9e2 65%);
+  background-size: 220% 100%;
+  animation: home-banner-loading 1.4s ease-in-out infinite;
+}
+
+@keyframes home-banner-loading {
+  to {
+    background-position-x: -220%;
+  }
+}
+
 .promo-slide-link {
   position: absolute;
   inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.promo-slide-link > picture {
   display: block;
   width: 100%;
   height: 100%;
@@ -2195,6 +2327,16 @@ main {
   padding: 6px 20px;
 }
 
+.drawer-error {
+  margin: 10px 0;
+  padding: 9px 11px;
+  border: 1px solid #efd1cb;
+  border-radius: 8px;
+  background: #fff4f1;
+  color: #9a3d31;
+  font-size: 12px;
+}
+
 .drawer-empty {
   display: flex;
   flex-direction: column;
@@ -2460,6 +2602,7 @@ main {
 
 .modal-backdrop {
   position: absolute;
+  z-index: 0;
   inset: 0;
   border: 0;
   background: rgb(10 20 17 / 60%);
@@ -2470,6 +2613,7 @@ main {
 
 .modal-panel {
   position: relative;
+  z-index: 1;
   width: min(760px, 100%);
   max-height: calc(100vh - 48px);
   overflow-y: auto;
@@ -2790,6 +2934,10 @@ main {
 .newsletter-form {
   display: flex;
   gap: 10px;
+  width: 100%;
+}
+
+.newsletter-form-wrap {
   flex: 0 1 400px;
 }
 
@@ -2836,6 +2984,17 @@ main {
 .newsletter-form button:hover {
   background: #a5ecd2;
   transform: translateY(-1px);
+}
+
+.newsletter-form button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.newsletter-error {
+  margin: 8px 0 0;
+  color: #ffe2dc;
+  font-size: 12px;
 }
 
 .newsletter-thanks {

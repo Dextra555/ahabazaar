@@ -6,6 +6,7 @@ import 'bootstrap-icons/font/bootstrap-icons.css'
 import './index.css'
 import App from './App.jsx'
 import AdminApp from './admin/AdminApp.jsx'
+import DeliveryApp from './delivery/DeliveryApp.jsx'
 import CustomerProviders from './components/CustomerProviders.jsx'
 import {
   CategoriesPage,
@@ -48,6 +49,7 @@ createRoot(document.getElementById('root')).render(
           <Route path="/checkout" element={<CheckoutPage />} />
         </Route>
         <Route path="/admin/*" element={<AdminApp />} />
+        <Route path="/delivery/*" element={<DeliveryApp />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

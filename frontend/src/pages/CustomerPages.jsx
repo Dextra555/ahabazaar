@@ -1,9 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Camera, Eye, EyeOff } from 'lucide-react'
 import CustomerLayout from '../components/CustomerLayout.jsx'
+import { useStore } from '../store.jsx'
 import useApiRecord from '../hooks/useApiRecord.js'
 import useApiResource from '../hooks/useApiResource.js'
-import { apiRequest, resolveMediaUrl } from '../services/api.js'
+import {
+  apiRemoveAvatar,
+  apiRequest,
+  apiUploadAvatar,
+  resolveMediaUrl,
+} from '../services/api.js'
 import { useCustomerSession } from '../context/CustomerSessionContext.jsx'
 import './StorePages.css'
 
@@ -48,8 +55,43 @@ function AuthPage({ register = false }) {
   })
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [photoFile, setPhotoFile] = useState(null)
+  const [photoPreview, setPhotoPreview] = useState('')
+  const [photoError, setPhotoError] = useState('')
+  const photoInputRef = useRef(null)
+
+  useEffect(
+    () => () => {
+      if (photoPreview) URL.revokeObjectURL(photoPreview)
+    },
+    [photoPreview],
+  )
 
   if (customer) return <Navigate to={destination} replace />
+
+  function choosePhoto(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    setPhotoError('')
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setPhotoError('Choose a JPG, PNG, or WEBP image.')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError('Choose an image that is 5 MB or smaller.')
+      return
+    }
+    setPhotoFile(file)
+    setPhotoPreview(URL.createObjectURL(file))
+  }
+
+  function clearPhoto() {
+    setPhotoFile(null)
+    setPhotoPreview('')
+    setPhotoError('')
+  }
 
   async function submit(event) {
     event.preventDefault()
@@ -65,7 +107,15 @@ function AuthPage({ register = false }) {
             : { email: values.email, password: values.password },
         },
       )
-      setCustomer(data)
+      let nextCustomer = data
+      if (register && photoFile) {
+        try {
+          nextCustomer = await apiUploadAvatar(photoFile)
+        } catch {
+          nextCustomer = data
+        }
+      }
+      setCustomer(nextCustomer)
       navigate(destination, { replace: true })
     } catch (requestError) {
       setError(requestError.message)
@@ -77,7 +127,7 @@ function AuthPage({ register = false }) {
   return (
     <CustomerLayout>
       <main className="store-page page-shell">
-        <section className="customer-form-card">
+        <section className={`customer-form-card${register ? ' is-register' : ''}`}>
           <PageHeading
             eyebrow="AHA BAZAAR ACCOUNT"
             title={register ? 'Create your account' : 'Welcome back'}
@@ -87,6 +137,53 @@ function AuthPage({ register = false }) {
               : 'Sign in to view your account, basket and orders.'}
           </PageHeading>
           <form className="customer-form" onSubmit={submit}>
+            {register && (
+              <div className="profile-avatar-field">
+                <div className="profile-avatar-preview">
+                  {photoPreview ? (
+                    <img src={photoPreview} alt="Profile photo preview" />
+                  ) : (
+                    <Camera size={26} aria-hidden="true" />
+                  )}
+                </div>
+                <div className="profile-avatar-controls">
+                  <p className="profile-avatar-title">
+                    Profile photo <span className="customer-optional">(optional)</span>
+                  </p>
+                  <p className="profile-avatar-hint">JPG, PNG or WEBP · up to 5 MB</p>
+                  <input
+                    ref={photoInputRef}
+                    className="visually-hidden"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    aria-label="Upload profile photo"
+                    tabIndex={-1}
+                    onChange={choosePhoto}
+                  />
+                  <div className="profile-avatar-buttons">
+                    <button
+                      className="button button-outline"
+                      type="button"
+                      onClick={() => photoInputRef.current?.click()}
+                      disabled={submitting}
+                    >
+                      {photoFile ? 'Change photo' : 'Choose photo'}
+                    </button>
+                    {photoFile && (
+                      <button
+                        className="button button-outline profile-avatar-remove"
+                        type="button"
+                        onClick={clearPhoto}
+                        disabled={submitting}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  {photoError && <p className="store-form-error" role="alert">{photoError}</p>}
+                </div>
+              </div>
+            )}
             {register && (
               <div className="customer-form-row">
                 <label>
@@ -137,18 +234,33 @@ function AuthPage({ register = false }) {
             )}
             <label>
               Password
-              <input
-                type="password"
-                autoComplete={register ? 'new-password' : 'current-password'}
-                minLength={8}
-                maxLength={200}
-                required
-                value={values.password}
-                onChange={(event) => setValues({ ...values, password: event.target.value })}
-              />
+              <span className="password-input">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={register ? 'new-password' : 'current-password'}
+                  minLength={8}
+                  maxLength={200}
+                  required
+                  aria-describedby={register ? 'password-hint' : undefined}
+                  value={values.password}
+                  onChange={(event) => setValues({ ...values, password: event.target.value })}
+                />
+                <button
+                  className="password-toggle"
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                >
+                  {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                </button>
+              </span>
+              {register && (
+                <span id="password-hint" className="field-hint">Use at least 8 characters.</span>
+              )}
             </label>
             {error && <p className="store-form-error" role="alert">{error}</p>}
-            <button className="button button-green" type="submit" disabled={submitting}>
+            <button className="button button-green auth-submit" type="submit" disabled={submitting}>
               {submitting ? 'Please wait…' : register ? 'Create account' : 'Sign in'}
             </button>
           </form>
@@ -167,13 +279,143 @@ function AuthPage({ register = false }) {
   )
 }
 
+const blankAddress = () => ({
+  label: '',
+  recipientName: '',
+  phone: '',
+  line1: '',
+  line2: '',
+  city: '',
+  region: '',
+  postalCode: '',
+  countryCode: 'GB',
+  isDefaultShipping: false,
+})
+
+function AddressBook() {
+  const { data: addresses, loading, error, retry } = useApiResource('/addresses')
+  const [form, setForm] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [actionError, setActionError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  async function saveAddress(event) {
+    event.preventDefault()
+    setSaving(true)
+    setActionError('')
+    setNotice('')
+    try {
+      await apiRequest(
+        form.id ? `/addresses/${encodeURIComponent(form.id)}` : '/addresses',
+        { method: form.id ? 'PUT' : 'POST', body: form },
+      )
+      setForm(null)
+      setNotice(form.id ? 'Address updated.' : 'Address added.')
+      retry()
+    } catch (requestError) {
+      setActionError(requestError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function deleteAddress(address) {
+    setActionError('')
+    setNotice('')
+    try {
+      await apiRequest(`/addresses/${encodeURIComponent(address.id)}`, { method: 'DELETE' })
+      setNotice('Address removed.')
+      if (form?.id === address.id) setForm(null)
+      retry()
+    } catch (requestError) {
+      setActionError(requestError.message)
+    }
+  }
+
+  return (
+    <section className="customer-form address-book">
+      <div className="address-book-heading">
+        <h2>Saved addresses</h2>
+        {!form && (
+          <button className="button button-outline" type="button" onClick={() => setForm(blankAddress())}>
+            Add address
+          </button>
+        )}
+      </div>
+      {loading ? <p className="store-loading">Loading your saved addresses…</p> : error ? (
+        <div className="store-state store-error" role="alert">
+          <p>Saved addresses could not be loaded: {error}</p>
+          <button type="button" onClick={retry}>Try again</button>
+        </div>
+      ) : addresses.length ? (
+        <div className="address-book-list">
+          {addresses.map((address) => (
+            <article className="address-book-item" key={address.id}>
+              <div>
+                <strong>{address.label || address.recipientName}</strong>
+                {address.isDefaultShipping && <span className="order-status">Default</span>}
+                <p>{address.recipientName}{address.phone ? ` · ${address.phone}` : ''}</p>
+                <p>{[address.line1, address.line2, address.city, address.region, address.postalCode, address.countryCode].filter(Boolean).join(', ')}</p>
+              </div>
+              <div className="address-book-actions">
+                <button type="button" onClick={() => setForm({ ...address })}>Edit</button>
+                <button type="button" onClick={() => deleteAddress(address)}>Remove</button>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : <p className="catalog-empty">No saved addresses yet.</p>}
+
+      {form && (
+        <form className="customer-form address-editor" onSubmit={saveAddress}>
+          <h3>{form.id ? 'Edit address' : 'New address'}</h3>
+          <label>Address label <span className="customer-optional">(optional)</span><input maxLength={100} value={form.label || ''} onChange={(event) => setForm({ ...form, label: event.target.value })} /></label>
+          <label>Recipient name<input required maxLength={150} autoComplete="name" value={form.recipientName} onChange={(event) => setForm({ ...form, recipientName: event.target.value })} /></label>
+          <label>Phone <span className="customer-optional">(optional)</span><input type="tel" maxLength={32} autoComplete="tel" value={form.phone || ''} onChange={(event) => setForm({ ...form, phone: event.target.value })} /></label>
+          <label>Address line 1<input required maxLength={255} autoComplete="address-line1" value={form.line1} onChange={(event) => setForm({ ...form, line1: event.target.value })} /></label>
+          <label>Address line 2 <span className="customer-optional">(optional)</span><input maxLength={255} autoComplete="address-line2" value={form.line2 || ''} onChange={(event) => setForm({ ...form, line2: event.target.value })} /></label>
+          <div className="customer-form-row">
+            <label>Town or city<input required maxLength={100} autoComplete="address-level2" value={form.city} onChange={(event) => setForm({ ...form, city: event.target.value })} /></label>
+            <label>County <span className="customer-optional">(optional)</span><input maxLength={100} autoComplete="address-level1" value={form.region || ''} onChange={(event) => setForm({ ...form, region: event.target.value })} /></label>
+          </div>
+          <div className="customer-form-row">
+            <label>Postcode<input required maxLength={24} autoComplete="postal-code" value={form.postalCode} onChange={(event) => setForm({ ...form, postalCode: event.target.value })} /></label>
+            <label>Country code<input required minLength={2} maxLength={2} autoComplete="country" value={form.countryCode} onChange={(event) => setForm({ ...form, countryCode: event.target.value.toUpperCase() })} /></label>
+          </div>
+          <label className="customer-check-label"><input type="checkbox" checked={form.isDefaultShipping} onChange={(event) => setForm({ ...form, isDefaultShipping: event.target.checked })} /> Set as default shipping address</label>
+          {actionError && <p className="store-form-error" role="alert">{actionError}</p>}
+          <div className="address-book-actions">
+            <button className="button button-green" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save address'}</button>
+            <button className="button button-outline" type="button" onClick={() => { setForm(null); setActionError('') }}>Cancel</button>
+          </div>
+        </form>
+      )}
+      {notice && <p className="store-form-notice" role="status">{notice}</p>}
+      {!form && actionError && <p className="store-form-error" role="alert">{actionError}</p>}
+    </section>
+  )
+}
+
 function AccountPage() {
   const { customer, setCustomer, logout } = useCustomerSession()
   const [values, setValues] = useState(null)
+  const [passwordValues, setPasswordValues] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' })
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [passwordMessage, setPasswordMessage] = useState('')
+  const [passwordError, setPasswordError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [changingPassword, setChangingPassword] = useState(false)
+  const [avatarUploading, setAvatarUploading] = useState(false)
+  const [avatarNotice, setAvatarNotice] = useState('')
+  const [avatarError, setAvatarError] = useState('')
+  const avatarInputRef = useRef(null)
   if (!customer) return <AccountRequired />
+
+  const initials =
+    `${customer.firstName?.[0] || ''}${customer.lastName?.[0] || ''}`.toUpperCase() ||
+    customer.email?.[0]?.toUpperCase() ||
+    'A'
 
   const profile = values || {
     firstName: customer.firstName || '',
@@ -209,6 +451,73 @@ function AccountPage() {
     }
   }
 
+  async function uploadAvatar(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setAvatarNotice('')
+    setAvatarError('')
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setAvatarError('Choose a JPG, PNG, or WEBP image.')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setAvatarError('Choose an image that is 5 MB or smaller.')
+      return
+    }
+    setAvatarUploading(true)
+    try {
+      const data = await apiUploadAvatar(file)
+      setCustomer(data)
+      setAvatarNotice('Your profile photo has been updated.')
+    } catch (requestError) {
+      setAvatarError(requestError.message)
+    } finally {
+      setAvatarUploading(false)
+    }
+  }
+
+  async function removePhoto() {
+    setAvatarNotice('')
+    setAvatarError('')
+    setAvatarUploading(true)
+    try {
+      const data = await apiRemoveAvatar()
+      setCustomer(data)
+      setAvatarNotice('Your profile photo has been removed.')
+    } catch (requestError) {
+      setAvatarError(requestError.message)
+    } finally {
+      setAvatarUploading(false)
+    }
+  }
+
+  async function changePassword(event) {
+    event.preventDefault()
+    setPasswordMessage('')
+    setPasswordError('')
+    if (passwordValues.newPassword !== passwordValues.confirmPassword) {
+      setPasswordError('New password and confirmation do not match.')
+      return
+    }
+    setChangingPassword(true)
+    try {
+      await apiRequest('/auth/password', {
+        method: 'PUT',
+        body: {
+          currentPassword: passwordValues.currentPassword,
+          newPassword: passwordValues.newPassword,
+        },
+      })
+      setPasswordValues({ currentPassword: '', newPassword: '', confirmPassword: '' })
+      setPasswordMessage('Your password has been changed.')
+    } catch (requestError) {
+      setPasswordError(requestError.message)
+    } finally {
+      setChangingPassword(false)
+    }
+  }
+
   return (
     <CustomerLayout>
       <main className="store-page page-shell">
@@ -226,6 +535,55 @@ function AccountPage() {
           </nav>
           <form className="customer-form customer-profile-form" onSubmit={saveProfile}>
             <h2>Personal details</h2>
+            <div className="profile-avatar-field">
+              <div className="profile-avatar-preview">
+                {customer.avatarUrl ? (
+                  <img src={resolveMediaUrl(customer.avatarUrl)} alt="" />
+                ) : (
+                  <span>{initials}</span>
+                )}
+              </div>
+              <div className="profile-avatar-controls">
+                <p className="profile-avatar-title">Profile photo</p>
+                <p className="profile-avatar-hint">JPG, PNG or WEBP · up to 5 MB</p>
+                <input
+                  ref={avatarInputRef}
+                  className="visually-hidden"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-label="Upload profile photo"
+                  tabIndex={-1}
+                  onChange={uploadAvatar}
+                  disabled={avatarUploading}
+                />
+                <div className="profile-avatar-buttons">
+                  <button
+                    className="button button-outline"
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    disabled={avatarUploading}
+                  >
+                    {avatarUploading
+                      ? 'Uploading…'
+                      : customer.avatarUrl
+                        ? 'Change photo'
+                        : 'Upload photo'}
+                  </button>
+                  {customer.avatarUrl && (
+                    <button
+                      className="button button-outline profile-avatar-remove"
+                      type="button"
+                      onClick={removePhoto}
+                      disabled={avatarUploading}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                {avatarNotice && <p className="store-form-notice" role="status">{avatarNotice}</p>}
+                {avatarError && <p className="store-form-error" role="alert">{avatarError}</p>}
+              </div>
+            </div>
             <label>Email <input type="email" value={customer.email} readOnly /></label>
             <div className="customer-form-row">
               <label>
@@ -263,6 +621,51 @@ function AccountPage() {
               {saving ? 'Saving…' : 'Save details'}
             </button>
           </form>
+          <form className="customer-form account-password-form" onSubmit={changePassword}>
+            <h2>Change password</h2>
+            <label>
+              Current password
+              <input
+                type="password"
+                autoComplete="current-password"
+                minLength={8}
+                maxLength={200}
+                required
+                value={passwordValues.currentPassword}
+                onChange={(event) => setPasswordValues({ ...passwordValues, currentPassword: event.target.value })}
+              />
+            </label>
+            <label>
+              New password
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={200}
+                required
+                value={passwordValues.newPassword}
+                onChange={(event) => setPasswordValues({ ...passwordValues, newPassword: event.target.value })}
+              />
+            </label>
+            <label>
+              Confirm new password
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={200}
+                required
+                value={passwordValues.confirmPassword}
+                onChange={(event) => setPasswordValues({ ...passwordValues, confirmPassword: event.target.value })}
+              />
+            </label>
+            {passwordMessage && <p className="store-form-notice" role="status">{passwordMessage}</p>}
+            {passwordError && <p className="store-form-error" role="alert">{passwordError}</p>}
+            <button className="button button-green" type="submit" disabled={changingPassword}>
+              {changingPassword ? 'Changing password…' : 'Change password'}
+            </button>
+          </form>
+          <AddressBook />
         </div>
       </main>
     </CustomerLayout>
@@ -628,12 +1031,17 @@ function CustomerAddressesPage() {
 }
 
 function WishlistPage() {
-  const { customer } = useCustomerSession()
+  const {
+    customer,
+    refreshCartCount,
+    wishlistSyncError,
+    wishlistSyncing,
+    retryGuestWishlistSync,
+  } = useCustomerSession()
+  const { wishlist: guestWishlist, toggleWishlist, addToCart: addGuestToCart, setCartOpen } = useStore()
   const { data: wishlist, loading, error, retry } = useApiRecord(customer ? '/wishlist' : '')
   const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
-  if (!customer) return <Navigate to="/login" replace />
-
   async function removeItem(variantId) {
     setActionError('')
     setNotice('')
@@ -653,16 +1061,92 @@ function WishlistPage() {
         method: 'POST',
         body: { variantId: item.variantId },
       })
+      await refreshCartCount()
       setNotice(`${item.productName} added to your basket.`)
     } catch (requestError) {
       setActionError(requestError.message)
     }
   }
 
+  if (!customer) {
+    return (
+      <CustomerLayout>
+        <main className="store-page page-shell">
+          <PageHeading eyebrow="SAVED FOR LATER" title="Your wishlist" />
+          {guestWishlist.length ? (
+            <>
+              <p className="section-description">
+                Your saved items stay on this device. Sign in to sync them with your account.
+              </p>
+              <div className="account-product-list">
+                {guestWishlist.map((item) => (
+                  <article className="account-product-item" key={item.id}>
+                    <Link className="account-product-image" to={`/products/${encodeURIComponent(item.productSlug || item.id)}`}>
+                      {item.imageUrl ? <img src={resolveMediaUrl(item.imageUrl)} alt="" /> : <span aria-hidden="true">AB</span>}
+                    </Link>
+                    <div>
+                      <Link to={`/products/${encodeURIComponent(item.productSlug || item.id)}`}><h2>{item.name}</h2></Link>
+                      {item.variantName && <p>{item.variantName}</p>}
+                      {item.price != null && <strong>{currency.format(item.price)}</strong>}
+                    </div>
+                    <div className="account-product-actions">
+                      <button
+                        className="button button-green"
+                        type="button"
+                        disabled={!item.variantId || item.availableQuantity === 0}
+                        onClick={() => {
+                          addGuestToCart({
+                            id: item.id,
+                            slug: item.productSlug,
+                            name: item.name,
+                            imageUrl: item.imageUrl,
+                            price: item.price,
+                            variants: item.variantId
+                              ? [{ id: item.variantId, name: item.variantName, price: item.price }]
+                              : [],
+                          })
+                          setCartOpen(true)
+                        }}
+                      >
+                        Add to basket
+                      </button>
+                      <button className="account-remove-button" type="button" onClick={() => toggleWishlist(item)}>Remove</button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <p className="customer-form-switch"><Link to="/login">Sign in</Link> · <Link to="/register">Create an account</Link></p>
+            </>
+          ) : (
+            <div className="catalog-empty">
+              <p>Your wishlist is empty.</p>
+              <Link className="button button-green" to="/products">Browse products</Link>
+            </div>
+          )}
+        </main>
+      </CustomerLayout>
+    )
+  }
+
   return (
     <CustomerLayout>
       <main className="store-page page-shell">
         <PageHeading eyebrow="SAVED FOR LATER" title="Your wishlist" />
+        {wishlistSyncing && <p className="store-loading">Syncing your saved items to your account…</p>}
+        {wishlistSyncError && (
+          <div className="store-state store-error" role="alert">
+            <p>Your saved items could not be synced: {wishlistSyncError}</p>
+            <button type="button" onClick={retryGuestWishlistSync}>Try again</button>
+            {guestWishlist.map((item) => (
+              <p key={item.id}>
+                {item.name}{' '}
+                <button type="button" onClick={() => toggleWishlist(item)}>
+                  Remove this device copy
+                </button>
+              </p>
+            ))}
+          </div>
+        )}
         {loading ? <p className="store-loading">Loading your wishlist…</p> : error ? (
           <div className="store-state store-error" role="alert">
             <p>We couldn’t load your wishlist: {error}</p>
@@ -711,13 +1195,26 @@ function CheckoutPage() {
     useApiResource(customer ? '/addresses' : '')
   const [addressSelection, setAddressSelection] = useState(null)
   const [address, setAddress] = useState(null)
+  const [savedAddress, setSavedAddress] = useState(null)
   const [saveAddress, setSaveAddress] = useState(false)
+  const [paymentMethod, setPaymentMethod] = useState('cash_on_delivery')
   const [actionError, setActionError] = useState('')
+  const [addressSaveNotice, setAddressSaveNotice] = useState('')
+  const [savingAddress, setSavingAddress] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const cartResource = useApiRecord(customer ? `/cart?refresh=${cartRevision}` : '')
+  const {
+    data: paymentConfig,
+    loading: paymentConfigLoading,
+    error: paymentConfigError,
+    retry: retryPaymentConfig,
+  } = useApiRecord(customer ? '/payments/config' : '')
+  const checkoutAddresses = savedAddress && !addresses.some(({ id }) => id === savedAddress.id)
+    ? [savedAddress, ...addresses]
+    : addresses
   const selectedAddress = addressSelection === null
-    ? addresses.find((savedAddress) => savedAddress.isDefaultShipping) || addresses[0]
-    : addresses.find((savedAddress) => savedAddress.id === addressSelection)
+    ? checkoutAddresses.find((savedAddressRecord) => savedAddressRecord.isDefaultShipping) || checkoutAddresses[0]
+    : checkoutAddresses.find((savedAddressRecord) => savedAddressRecord.id === addressSelection)
   const addressId = selectedAddress?.id || ''
 
   const shipping = address || selectedAddress || {
@@ -738,11 +1235,41 @@ function CheckoutPage() {
     setAddress({ ...shipping, [field]: value })
   }
 
+  async function saveShippingAddress(event) {
+    if (!event.currentTarget.form?.reportValidity()) return
+
+    setSavingAddress(true)
+    setActionError('')
+    setAddressSaveNotice('')
+    try {
+      const { data: createdAddress } = await apiRequest('/addresses', {
+        method: 'POST',
+        body: { ...shipping, isDefaultShipping: false },
+      })
+      setSavedAddress(createdAddress)
+      setAddressSelection(createdAddress.id)
+      setAddress(createdAddress)
+      setSaveAddress(false)
+      setAddressSaveNotice('Address saved to your account.')
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'The address could not be saved.')
+    } finally {
+      setSavingAddress(false)
+    }
+  }
+
   async function placeOrder(event) {
     event.preventDefault()
     setSubmitting(true)
     setActionError('')
     try {
+      if (paymentMethod === 'stripe') {
+        const { data: currentPaymentConfig } = await apiRequest('/payments/config')
+        if (!currentPaymentConfig.stripeCheckoutEnabled) {
+          throw new Error('Stripe test checkout is not configured. No order was placed.')
+        }
+      }
+
       let selectedAddressId = addressId
       if (!selectedAddressId && saveAddress) {
         const { data: savedAddress } = await apiRequest('/addresses', {
@@ -754,11 +1281,38 @@ function CheckoutPage() {
       const { data } = await apiRequest('/orders', {
         method: 'POST',
         body: selectedAddressId
-          ? { addressId: selectedAddressId }
-          : { shippingAddress: shipping },
+          ? { addressId: selectedAddressId, paymentMethod }
+          : { shippingAddress: shipping, paymentMethod },
       })
       clearCartCount()
-      navigate(`/account/orders/${encodeURIComponent(data.id)}`, { replace: true })
+      if (paymentMethod === 'cash_on_delivery') {
+        navigate(`/account/orders/${encodeURIComponent(data.id)}`, { replace: true })
+        return
+      }
+
+      try {
+        const { data: checkout } = await apiRequest(
+          `/payments/orders/${encodeURIComponent(data.id)}/checkout-session`,
+          { method: 'POST' },
+        )
+        if (checkout.alreadyPaid) {
+          navigate(`/account/orders/${encodeURIComponent(data.id)}`, { replace: true })
+          return
+        }
+        const checkoutUrl = new URL(checkout.checkoutUrl)
+        if (
+          checkoutUrl.protocol !== 'https:' ||
+          checkoutUrl.hostname !== 'checkout.stripe.com'
+        ) {
+          throw new Error('Stripe returned an invalid checkout URL.')
+        }
+        window.location.assign(checkoutUrl.href)
+      } catch (paymentError) {
+        navigate(`/account/orders/${encodeURIComponent(data.id)}`, {
+          replace: true,
+          state: { paymentError: paymentError.message },
+        })
+      }
     } catch (requestError) {
       setActionError(requestError.message)
     } finally {
@@ -839,8 +1393,8 @@ function CheckoutPage() {
                   <input required maxLength={24} autoComplete="postal-code" value={shipping.postalCode || ''} onChange={(event) => updateShipping('postalCode', event.target.value)} />
                 </label>
                 <label>
-                  Country code
-                  <input required minLength={2} maxLength={2} autoComplete="country" value={shipping.countryCode || 'GB'} onChange={(event) => updateShipping('countryCode', event.target.value.toUpperCase())} />
+                  Country code <span className="customer-optional">(2 letters; Singapore is SG)</span>
+                  <input required minLength={2} maxLength={2} autoComplete="country" placeholder="GB" value={shipping.countryCode || 'GB'} onChange={(event) => updateShipping('countryCode', event.target.value.toUpperCase())} />
                 </label>
               </div>
               {!addressId && (
@@ -849,12 +1403,71 @@ function CheckoutPage() {
                   Save this address for next time
                 </label>
               )}
+              {!addressId && saveAddress && !address?.id && (
+                <button
+                  className="button button-outline"
+                  type="button"
+                  onClick={saveShippingAddress}
+                  disabled={savingAddress || addressesLoading}
+                >
+                  {savingAddress ? 'Saving address…' : 'Save address now'}
+                </button>
+              )}
+              {addressSaveNotice && <p className="store-form-notice" role="status">{addressSaveNotice}</p>}
+              <label>
+                Payment method
+                <select
+                  value={paymentMethod}
+                  onChange={(event) => setPaymentMethod(event.target.value)}
+                >
+                  <option value="cash_on_delivery">Cash on delivery</option>
+                  <option value="stripe" disabled={!paymentConfig?.stripeCheckoutEnabled}>
+                    Card via Stripe test{paymentConfig?.stripeCheckoutEnabled ? '' : ' (not configured)'}
+                  </option>
+                </select>
+              </label>
+              {paymentMethod === 'cash_on_delivery' ? (
+                <p className="checkout-payment-note">
+                  Pay cash when your order is delivered. GPay, PhonePe, and Paytm online payments need a payment gateway and are not enabled yet.
+                </p>
+              ) : (
+                <>
+                  {paymentConfigLoading && <p className="store-loading">Checking Stripe test checkout…</p>}
+                  {paymentConfigError && (
+                    <p className="store-form-error" role="alert">
+                      Payment availability could not be checked: {paymentConfigError}{' '}
+                      <button type="button" onClick={retryPaymentConfig}>Try again</button>
+                    </p>
+                  )}
+                  {!paymentConfigLoading && !paymentConfigError && !paymentConfig?.stripeCheckoutEnabled && (
+                    <p className="store-form-error" role="alert">
+                      Stripe test checkout is disabled. Set STRIPE_SECRET_KEY (sk_test_...) and STRIPE_WEBHOOK_SECRET (whsec_...) in backend/.env, and set FRONTEND_URL to {window.location.origin}. Then restart the backend. Use test-mode keys only.
+                    </p>
+                  )}
+                </>
+              )}
               {actionError && <p className="store-form-error" role="alert">{actionError}</p>}
-              <button className="button button-green" type="submit" disabled={submitting || cartResource.data?.hasUnavailableItems}>
-                {submitting ? 'Submitting order…' : 'Place order — payment pending'}
+              <button
+                className="button button-green"
+                type="submit"
+                disabled={
+                  submitting ||
+                  cartResource.data?.hasUnavailableItems ||
+                  (paymentMethod === 'stripe' && (
+                    paymentConfigLoading ||
+                    paymentConfigError ||
+                    !paymentConfig?.stripeCheckoutEnabled
+                  ))
+                }
+              >
+                {submitting
+                  ? paymentMethod === 'cash_on_delivery' ? 'Placing order…' : 'Preparing secure checkout…'
+                  : paymentMethod === 'cash_on_delivery' ? 'Place order — pay on delivery' : 'Place order and pay securely'}
               </button>
               <p className="checkout-payment-note">
-                Payment is pending; placing this order does not take payment.
+                {paymentMethod === 'cash_on_delivery'
+                  ? 'Cash on delivery orders remain unpaid until cash is received.'
+                  : 'Payments are processed securely by Stripe in test mode. Your order is confirmed only after Stripe verifies payment.'}
               </p>
             </form>
             <aside className="basket-summary">
@@ -880,6 +1493,7 @@ function CheckoutPage() {
 
 function OrdersPage() {
   const { customer } = useCustomerSession()
+  const navigate = useNavigate()
   const { data: orders, loading, error, retry } = useApiResource(customer ? '/orders?limit=50' : '')
   if (!customer) return <Navigate to="/login" replace />
 
@@ -907,7 +1521,12 @@ function OrdersPage() {
                       {order.shippingAddress.city}{order.shippingAddress.region ? `, ${order.shippingAddress.region}` : ''} {order.shippingAddress.postalCode}, {order.shippingAddress.countryCode}
                     </td>
                     <td>{currency.format(order.grandTotal)}</td>
-                    <td><span className="order-status">{order.status}</span><small>{order.paymentStatus.toLowerCase()} payment</small></td>
+                    <td>
+                      <span className="order-status">{order.status}</span>
+                      <small>
+                        {order.paymentMethod === 'cash_on_delivery' ? 'cash on delivery' : 'online'} · {order.paymentStatus.toLowerCase()}
+                      </small>
+                    </td>
                     <td><Link to={`/account/orders/${encodeURIComponent(order.id)}`}>View order</Link></td>
                   </tr>
                 ))}
@@ -922,9 +1541,78 @@ function OrdersPage() {
 
 function OrderDetailPage() {
   const { id } = useParams()
+  const location = useLocation()
   const { customer } = useCustomerSession()
   const { data: order, loading, error, retry } = useApiRecord(customer ? `/orders/${encodeURIComponent(id)}` : '')
+  const {
+    data: paymentConfig,
+    loading: paymentConfigLoading,
+    error: paymentConfigError,
+    retry: retryPaymentConfig,
+  } = useApiRecord(customer ? '/payments/config' : '')
+  const [cancelling, setCancelling] = useState(false)
+  const [paying, setPaying] = useState(false)
+  const [actionError, setActionError] = useState('')
+  const [paymentError, setPaymentError] = useState(location.state?.paymentError || '')
+  const [cancelled, setCancelled] = useState(false)
+  const paymentResult = new URLSearchParams(location.search).get('payment')
   if (!customer) return <Navigate to="/login" replace />
+
+  async function payForOrder() {
+    setPaying(true)
+    setPaymentError('')
+    try {
+      const { data: currentPaymentConfig } = await apiRequest('/payments/config')
+      if (!currentPaymentConfig.stripeCheckoutEnabled) {
+        throw new Error('Stripe is not configured. Cancel this unpaid order and place a new order with cash on delivery.')
+      }
+      const { data } = await apiRequest(
+        `/payments/orders/${encodeURIComponent(id)}/checkout-session`,
+        { method: 'POST' },
+      )
+      if (data.alreadyPaid) {
+        retry()
+        return
+      }
+      const checkoutUrl = new URL(data.checkoutUrl)
+      if (
+        checkoutUrl.protocol !== 'https:' ||
+        checkoutUrl.hostname !== 'checkout.stripe.com'
+      ) {
+        throw new Error('Stripe returned an invalid checkout URL.')
+      }
+      window.location.assign(checkoutUrl.href)
+    } catch (requestError) {
+      setPaymentError(requestError.message)
+    } finally {
+      setPaying(false)
+    }
+  }
+
+  async function cancelOrder(reorderWithCashOnDelivery = false) {
+    setCancelling(true)
+    setActionError('')
+    try {
+      await apiRequest(`/orders/${encodeURIComponent(id)}/cancel`, { method: 'POST' })
+      setCancelled(true)
+      retry()
+      if (reorderWithCashOnDelivery) {
+        navigate('/checkout', { replace: true })
+      }
+    } catch (requestError) {
+      setActionError(requestError.message)
+    } finally {
+      setCancelling(false)
+    }
+  }
+
+  const canReorderWithCashOnDelivery =
+    order?.status === 'PENDING' &&
+    order.paymentStatus === 'PENDING' &&
+    order.paymentMethod !== 'cash_on_delivery' &&
+    !paymentConfigLoading &&
+    !paymentConfigError &&
+    !paymentConfig?.stripeCheckoutEnabled
 
   return (
     <CustomerLayout>
@@ -935,6 +1623,14 @@ function OrderDetailPage() {
           </div>
         ) : order ? (
           <>
+            {order.paymentMethod === 'cash_on_delivery' && order.status !== 'CANCELLED' && (
+              <section className="checkout-order-success" role="status" aria-live="polite">
+                <h2>Order placed successfully!</h2>
+                <p>Your order <strong>{order.orderNumber}</strong> has been received.</p>
+                <p>Payment is due in cash when your order is delivered.</p>
+                <Link to="/account/orders">View all orders</Link>
+              </section>
+            )}
             <PageHeading eyebrow="ORDER DETAILS" title={order.orderNumber}>
               Placed {new Date(order.createdAt).toLocaleString('en-GB')} · {order.status} · {order.paymentStatus.toLowerCase()} payment
             </PageHeading>
@@ -951,8 +1647,71 @@ function OrderDetailPage() {
                 <p className="basket-total"><span>Delivery</span><strong>{currency.format(order.shippingTotal)}</strong></p>
                 <p className="basket-total"><span>Total</span><strong>{currency.format(order.grandTotal)}</strong></p>
                 <p className="checkout-payment-note">
-                  Payment is pending and no payment has been taken for this order.
+                  {order.paymentStatus === 'CAPTURED'
+                    ? order.paymentMethod === 'cash_on_delivery'
+                      ? 'Cash payment was recorded by the store.'
+                      : 'Payment was verified by Stripe.'
+                    : order.status === 'CANCELLED'
+                      ? 'This order was cancelled. No payment was taken.'
+                    : order.paymentMethod === 'cash_on_delivery'
+                      ? 'Cash on delivery selected. Payment is due when your order arrives.'
+                      : 'Payment has not been taken for this order yet.'}
                 </p>
+                {paymentResult === 'success' && order.paymentStatus !== 'CAPTURED' && (
+                  <p className="store-form-notice" role="status">
+                    Stripe returned successfully. Refresh the order status while payment confirmation completes.
+                    <button className="button button-outline" type="button" onClick={retry}>Refresh status</button>
+                  </p>
+                )}
+                {paymentResult === 'cancelled' && order.paymentStatus !== 'CAPTURED' && (
+                  <p className="store-form-notice" role="status">
+                    Checkout was cancelled. No payment was taken; you can try again.
+                  </p>
+                )}
+                {paymentError && paymentConfig?.stripeCheckoutEnabled && (
+                  <p className="store-form-error" role="alert">{paymentError}</p>
+                )}
+                {order.status === 'PENDING' &&
+                  order.paymentStatus === 'PENDING' &&
+                  order.paymentMethod !== 'cash_on_delivery' && (
+                    paymentConfigLoading ? (
+                      <p className="store-loading">Checking online payment availability…</p>
+                    ) : paymentConfigError ? (
+                      <p className="store-form-error" role="alert">
+                        Payment availability could not be checked: {paymentConfigError}{' '}
+                        <button type="button" onClick={retryPaymentConfig}>Try again</button>
+                      </p>
+                    ) : paymentConfig?.stripeCheckoutEnabled ? (
+                      <button
+                        className="button button-green"
+                        type="button"
+                        onClick={payForOrder}
+                        disabled={paying}
+                      >
+                        {paying ? 'Opening Stripe checkout…' : 'Pay securely with Stripe'}
+                      </button>
+                    ) : (
+                      <p className="store-form-error" role="alert">
+                        This unpaid order was created before cash on delivery was selected. Use the button below to return its items to your basket and continue to a new cash-on-delivery checkout.
+                      </p>
+                    )
+                )}
+                {cancelled && <p className="store-form-notice" role="status">This order has been cancelled.</p>}
+                {actionError && <p className="store-form-error" role="alert">{actionError}</p>}
+                {['PENDING', 'CONFIRMED', 'PROCESSING'].includes(order.status) && order.paymentStatus !== 'CAPTURED' && (
+                  <button
+                    className="button button-outline"
+                    type="button"
+                    onClick={() => cancelOrder(canReorderWithCashOnDelivery)}
+                    disabled={cancelling}
+                  >
+                    {cancelling
+                      ? 'Cancelling…'
+                      : canReorderWithCashOnDelivery
+                        ? 'Cancel and reorder with cash on delivery'
+                        : 'Cancel order'}
+                  </button>
+                )}
                 <h3>Order status history</h3>
                 {order.statusHistory.map((entry, index) => (
                   <p className="order-detail-item" key={`${entry.createdAt}-${index}`}>
@@ -960,9 +1719,27 @@ function OrderDetailPage() {
                     <time>{new Date(entry.createdAt).toLocaleString('en-GB')}</time>
                   </p>
                 ))}
+                {order.delivery && (
+                  <section className="order-delivery-tracking">
+                    <h3>Delivery partner tracking</h3>
+                    <p><strong>Status:</strong> {order.delivery.status.replaceAll('_', ' ')}</p>
+                    <p><strong>Partner:</strong> {order.delivery.partner.name}</p>
+                    <p><strong>Assigned:</strong> {new Date(order.delivery.assignedAt).toLocaleString('en-GB')}</p>
+                    {order.delivery.failureReason && <p><strong>Delivery update:</strong> {order.delivery.failureReason}</p>}
+                    <ol>
+                      {order.delivery.statusHistory.map((entry, index) => (
+                        <li key={`${entry.createdAt}-${index}`}>
+                          <span>{entry.fromStatus ? `${entry.fromStatus.replaceAll('_', ' ')} → ` : ''}{entry.toStatus.replaceAll('_', ' ')}{entry.reason ? ` — ${entry.reason}` : ''}</span>
+                          <time>{new Date(entry.createdAt).toLocaleString('en-GB')}</time>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
               </section>
               <section className="customer-form">
                 <h2>Delivery address</h2>
+                {order.trackingNumber && <p><strong>Tracking number:</strong> {order.trackingNumber}</p>}
                 <p>{order.shippingAddress.recipientName}</p>
                 <p>{order.shippingAddress.line1}</p>
                 {order.shippingAddress.line2 && <p>{order.shippingAddress.line2}</p>}

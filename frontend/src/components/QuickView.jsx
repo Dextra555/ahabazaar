@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ArrowUpRight,
@@ -10,12 +10,18 @@ import {
   Truck,
   X,
 } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { useCustomerSession } from '../context/CustomerSessionContext.jsx'
+import { apiRequest, resolveMediaUrl } from '../services/api.js'
 import { useStore } from '../store.jsx'
 
 const fmt = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
 
 export default function QuickView({ product, onClose }) {
-  const { addToCart, toggleWishlist, isWishlisted } = useStore()
+  const navigate = useNavigate()
+  const { customer, wishlistItems, refreshCartCount, toggleServerWishlist } = useCustomerSession()
+  const { addToCart, setCartOpen, toggleWishlist, isWishlisted } = useStore()
+  const [actionError, setActionError] = useState('')
 
   useEffect(() => {
     const prev = document.body.style.overflow
@@ -38,7 +44,43 @@ export default function QuickView({ product, onClose }) {
     compareAt && price != null && compareAt > price
       ? Math.round(((compareAt - price) / compareAt) * 100)
       : 0
-  const wishlisted = isWishlisted(product.id)
+  const wishlisted =
+    wishlistItems.some((item) => item.productId === product.id) ||
+    isWishlisted(product.id)
+
+  async function handleAddToBasket() {
+    const variant = product.variants?.[0]
+    if (!variant?.id) {
+      setActionError('This product is not available to order right now.')
+      return
+    }
+
+    setActionError('')
+    if (!customer) {
+      addToCart(product)
+      setCartOpen(true)
+      onClose()
+      return
+    }
+
+    try {
+      await apiRequest('/cart/items', {
+        method: 'POST',
+        body: { variantId: variant.id, quantity: 1 },
+      })
+      await refreshCartCount()
+      setCartOpen(true)
+      onClose()
+    } catch (error) {
+      if (error.status === 401) {
+        addToCart(product)
+        setCartOpen(true)
+        navigate('/login', { state: { from: { pathname: '/cart' } } })
+      } else {
+        setActionError(error.message)
+      }
+    }
+  }
 
   return createPortal(
     <div
@@ -66,7 +108,7 @@ export default function QuickView({ product, onClose }) {
         <div className="qv-grid">
           <div className="qv-media">
             {product.imageUrl ? (
-              <img src={product.imageUrl} alt={product.name} />
+              <img src={resolveMediaUrl(product.imageUrl)} alt={product.name} />
             ) : (
               <span className="qv-placeholder">
                 <Package size={56} strokeWidth={1.2} aria-hidden="true" />
@@ -124,21 +166,38 @@ export default function QuickView({ product, onClose }) {
               <button
                 className="btn-primary qv-add"
                 type="button"
-                onClick={() => { addToCart(product); onClose() }}
-                disabled={product.availableQuantity === 0}
+                onClick={handleAddToBasket}
+                disabled={product.availableQuantity === 0 || !product.variants?.length}
               >
                 <ShoppingBasket size={17} aria-hidden="true" />
-                {product.availableQuantity === 0 ? 'Out of stock' : 'Add to basket'}
+                {product.availableQuantity === 0
+                  ? 'Out of stock'
+                  : !product.variants?.length
+                    ? 'Unavailable'
+                    : 'Add to basket'}
               </button>
               <button
                 className={`qv-wish ${wishlisted ? 'is-wished' : ''}`}
                 type="button"
                 aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-                onClick={() => toggleWishlist(product)}
+                onClick={async () => {
+                  if (!customer) {
+                    toggleWishlist(product)
+                    return
+                  }
+                  const variantId = product.variants?.[0]?.id
+                  if (!variantId) return
+                  try {
+                    await toggleServerWishlist(variantId)
+                  } catch (error) {
+                    setActionError(error.message)
+                  }
+                }}
               >
                 <Heart size={18} fill={wishlisted ? 'currentColor' : 'none'} />
               </button>
             </div>
+            {actionError && <p className="store-form-error" role="alert">{actionError}</p>}
 
             {product.url && (
               <a
