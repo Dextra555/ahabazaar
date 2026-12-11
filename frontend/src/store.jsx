@@ -124,20 +124,32 @@ export function StoreProvider({ children }) {
   const toggleWishlist = useCallback(
     (product) => {
       setWishlist((current) => {
-        const exists = current.some((item) => item.id === product.id)
+        const productId = product.productId || product.id
+        const exists = current.some((item) => item.id === productId)
         if (exists) {
           pushToast(`Removed “${product.name}” from your wishlist`, 'info')
-          return current.filter((item) => item.id !== product.id)
+          return current.filter((item) => item.id !== productId)
         }
         pushToast(`Saved “${product.name}” to your wishlist`)
+        const variant = product.variants?.[0]
         return [
           ...current,
-          { id: product.id, name: product.name, imageUrl: product.imageUrl || null },
+          {
+            id: productId,
+            variantId: product.variantId || variant?.id || null,
+            productSlug: product.productSlug || product.slug || productId,
+            variantName: product.variantName || variant?.name || null,
+            price: product.price ?? variant?.price ?? null,
+            availableQuantity: product.availableQuantity ?? null,
+            name: product.name || product.productName,
+            imageUrl: product.imageUrl || null,
+          },
         ]
       })
     },
     [pushToast],
   )
+  const clearWishlist = useCallback(() => setWishlist([]), [])
 
   const trackView = useCallback((product) => {
     setRecentlyViewed((current) => [
@@ -203,6 +215,7 @@ export function StoreProvider({ children }) {
       setQuantity,
       wishlist,
       toggleWishlist,
+      clearWishlist,
       isWishlisted: (id) => wishlist.some((item) => item.id === id),
       recentlyViewed,
       trackView,
@@ -225,6 +238,7 @@ export function StoreProvider({ children }) {
       setQuantity,
       wishlist,
       toggleWishlist,
+      clearWishlist,
       recentlyViewed,
       trackView,
       comparison,

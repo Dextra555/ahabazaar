@@ -10,8 +10,8 @@ import {
   UserRound,
   X,
 } from 'lucide-react'
-import { apiGet } from '../services/api.js'
-import { Link, useNavigate } from 'react-router-dom'
+import { apiGet, resolveMediaUrl } from '../services/api.js'
+import { Link } from 'react-router-dom'
 import useApiResource from '../hooks/useApiResource.js'
 import { useStore } from '../store.jsx'
 import { useCustomerSession } from '../context/CustomerSessionContext.jsx'
@@ -21,19 +21,35 @@ const currencyFormatter = new Intl.NumberFormat('en-GB', {
   currency: 'GBP',
 })
 
-function SearchSuggestions({ query, category, onApply, onClose }) {
-  const [products, setProducts] = useState([])
-  const [loading, setLoading] = useState(false)
+const recentSearchesStorageKey = 'aha-recent-searches'
+
+function readRecentSearches() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(recentSearchesStorageKey) || '[]')
+    return Array.isArray(stored)
+      ? stored.filter((search) => typeof search === 'string').slice(0, 6)
+      : []
+  } catch {
+    return []
+  }
+}
+
+function SearchSuggestions({ query, category, recentSearches, onApply, onClearRecent, onClose }) {
+  const [resultState, setResultState] = useState({ key: '', products: [], error: '' })
+  const [loadingKey, setLoadingKey] = useState('')
+  const searchKey = `${query}\u0000${category}`
+  const products = resultState.key === searchKey ? resultState.products : []
+  const error = resultState.key === searchKey ? resultState.error : ''
+  const loading = loadingKey === searchKey && query.trim().length >= 2
 
   useEffect(() => {
     if (!query || query.trim().length < 2) {
-      setProducts([])
       return
     }
 
     const controller = new AbortController()
     const timer = setTimeout(async () => {
-      setLoading(true)
+      setLoadingKey(searchKey)
       try {
         const params = new URLSearchParams({
           search: query.trim(),
@@ -44,12 +60,22 @@ function SearchSuggestions({ query, category, onApply, onClose }) {
           `/products?${params.toString()}`,
           { signal: controller.signal },
         )
-        setProducts(result.data || [])
-      } catch {
+        setResultState({
+          key: searchKey,
+          products: result.data || [],
+          error: '',
+        })
+      } catch (requestError) {
         if (controller.signal.aborted) return
-        setProducts([])
+        setResultState({
+          key: searchKey,
+          products: [],
+          error: requestError instanceof Error
+            ? requestError.message
+            : 'Search suggestions could not be loaded.',
+        })
       } finally {
-        if (!controller.signal.aborted) setLoading(false)
+        if (!controller.signal.aborted) setLoadingKey('')
       }
     }, 280)
 
@@ -57,7 +83,7 @@ function SearchSuggestions({ query, category, onApply, onClose }) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [category, query])
+  }, [category, query, searchKey])
 
   useEffect(() => {
     function handleKey(event) {
@@ -69,11 +95,36 @@ function SearchSuggestions({ query, category, onApply, onClose }) {
 
   return (
     <div className="search-suggestions" role="listbox" aria-label="Search suggestions">
+      {!query.trim() && recentSearches.length > 0 && (
+        <>
+          <p className="suggestion-hint">Recent searches on this device</p>
+          {recentSearches.map((search) => (
+            <button
+              type="button"
+              className="suggestion-item search-history-item"
+              key={search}
+              role="option"
+              aria-selected="false"
+              onClick={() => {
+                onApply(search)
+                onClose()
+              }}
+            >
+              <span className="suggestion-thumb" aria-hidden="true"><Search size={15} /></span>
+              <span className="suggestion-name">{search}</span>
+            </button>
+          ))}
+          <button className="suggestion-hint search-history-clear" type="button" onClick={onClearRecent}>
+            Clear recent searches
+          </button>
+        </>
+      )}
       {loading && <p className="suggestion-hint">Searching…</p>}
-      {!loading && products.length === 0 && (
+      {error && <p className="suggestion-hint" role="alert">{error}</p>}
+      {!loading && !error && query.trim().length >= 2 && products.length === 0 && (
         <p className="suggestion-hint">No matches yet — press Enter to search everything.</p>
       )}
-      {!loading &&
+      {!loading && !error &&
         products.map((product) => (
           <button
             type="button"
@@ -87,7 +138,7 @@ function SearchSuggestions({ query, category, onApply, onClose }) {
             }}
           >
             {product.imageUrl ? (
-              <img src={product.imageUrl} alt="" loading="lazy" />
+              <img src={resolveMediaUrl(product.imageUrl)} alt="" loading="lazy" />
             ) : (
               <span className="suggestion-thumb" aria-hidden="true">
                 <Search size={15} />
@@ -101,7 +152,7 @@ function SearchSuggestions({ query, category, onApply, onClose }) {
             )}
           </button>
         ))}
-      {!loading && products.length > 0 && (
+      {!loading && !error && products.length > 0 && (
         <p className="suggestion-hint suggestion-footer">
           Press Enter to see all results
         </p>
@@ -120,15 +171,19 @@ function Header({
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [suggestionsOpen, setSuggestionsOpen] = useState(false)
+  const [recentSearches, setRecentSearches] = useState(readRecentSearches)
   const [announcementIndex, setAnnouncementIndex] = useState(0)
   const searchWrapRef = useRef(null)
   const mobileSearchWrapRef = useRef(null)
   const [localSearchCategory, setLocalSearchCategory] = useState('')
   const searchCategory = searchCategorySlug ?? localSearchCategory
   const { cartCount: guestCartCount, cartTotal: guestCartTotal, setCartOpen, wishlist, theme, toggleTheme } = useStore()
-  const { customer, cartCount, cartSyncError } = useCustomerSession()
-  const navigate = useNavigate()
+  const { customer, cartCount, cartSyncError, wishlistItems } = useCustomerSession()
   const displayedCartCount = customer && !cartSyncError ? cartCount : guestCartCount
+  const wishlistCount = customer ? wishlistItems.length : wishlist.length
+  const showSearchSuggestions =
+    suggestionsOpen &&
+    (searchQuery.trim().length === 0 || searchQuery.trim().length >= 2)
   const { data: searchCategories } = useApiResource('/categories?limit=100')
   const announcements = campaign
     ? [
@@ -164,6 +219,7 @@ function Header({
 
   function submitSearch(event) {
     event.preventDefault()
+    saveRecentSearch(searchQuery)
     onSearch(searchQuery, searchCategory)
     setSuggestionsOpen(false)
     setMenuOpen(false)
@@ -171,7 +227,32 @@ function Header({
 
   function applySuggestion(value) {
     onSearchQueryChange(value)
+    saveRecentSearch(value)
     onSearch(value, searchCategory)
+  }
+
+  function saveRecentSearch(value) {
+    const search = value.trim()
+    if (search.length < 2) return
+    const next = [
+      search,
+      ...recentSearches.filter((entry) => entry.toLowerCase() !== search.toLowerCase()),
+    ].slice(0, 6)
+    setRecentSearches(next)
+    try {
+      localStorage.setItem(recentSearchesStorageKey, JSON.stringify(next))
+    } catch {
+      setRecentSearches(next)
+    }
+  }
+
+  function clearRecentSearches() {
+    setRecentSearches([])
+    try {
+      localStorage.removeItem(recentSearchesStorageKey)
+    } catch {
+      setRecentSearches([])
+    }
   }
 
   function updateSearchCategory(value) {
@@ -250,11 +331,13 @@ function Header({
               <Search size={19} aria-hidden="true" />
             </button>
           </form>
-          {suggestionsOpen && searchQuery && searchQuery.trim().length >= 2 && (
+          {showSearchSuggestions && (
             <SearchSuggestions
               query={searchQuery}
               category={searchCategory}
+              recentSearches={recentSearches}
               onApply={applySuggestion}
+              onClearRecent={clearRecentSearches}
               onClose={() => setSuggestionsOpen(false)}
             />
           )}
@@ -273,24 +356,32 @@ function Header({
           <Link
             className="header-action header-action-button"
             to="/wishlist"
-            aria-label={`Wishlist, ${wishlist.length} saved items`}
+            aria-label={`Wishlist, ${wishlistCount} saved items`}
           >
             <span className="basket-icon-wrap">
               <Heart size={20} aria-hidden="true" />
-              {wishlist.length > 0 && (
+              {wishlistCount > 0 && (
                 <span className="basket-count basket-count-wish">
-                  {wishlist.length}
+                  {wishlistCount}
                 </span>
               )}
             </span>
           </Link>
 
           <Link
-            className="header-action"
+            className="header-action header-account-action"
             to="/account"
-            aria-label="Sign in to Aha Bazaar"
+            aria-label={customer ? 'Your account' : 'Sign in to Aha Bazaar'}
           >
-            <UserRound size={20} aria-hidden="true" />
+            {customer?.avatarUrl ? (
+              <img
+                className="header-avatar"
+                src={resolveMediaUrl(customer.avatarUrl)}
+                alt=""
+              />
+            ) : (
+              <UserRound size={20} aria-hidden="true" />
+            )}
             <span>Account</span>
           </Link>
 
@@ -298,7 +389,7 @@ function Header({
             className="header-action basket-action header-action-button"
             type="button"
             aria-label={`Open basket, ${displayedCartCount} items, subtotal`}
-            onClick={() => customer && !cartSyncError ? navigate('/cart') : setCartOpen(true)}
+            onClick={() => setCartOpen(true)}
           >
             <span className="basket-icon-wrap">
               <ShoppingBasket size={20} aria-hidden="true" />
@@ -349,11 +440,13 @@ function Header({
             <Search size={19} aria-hidden="true" />
           </button>
         </form>
-        {suggestionsOpen && searchQuery && searchQuery.trim().length >= 2 && (
+        {showSearchSuggestions && (
           <SearchSuggestions
             query={searchQuery}
             category={searchCategory}
+            recentSearches={recentSearches}
             onApply={applySuggestion}
+            onClearRecent={clearRecentSearches}
             onClose={() => setSuggestionsOpen(false)}
           />
         )}

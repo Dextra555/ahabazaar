@@ -304,15 +304,25 @@ function CategoryPage() {
 function ProductDetailsPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { customer, refreshCartCount } = useCustomerSession()
-  const { addToCart: addGuestItem } = useStore()
+  const { customer, cartItems, refreshCartCount } = useCustomerSession()
+  const { addToCart: addGuestItem, cart, setCartOpen, setQuantity: setGuestQuantity, removeFromCart } = useStore()
   const { data: product, loading, error, retry } = useApiRecord(
     `/products/${encodeURIComponent(id)}`,
   )
   const [variantId, setVariantId] = useState('')
   const [quantity, setQuantity] = useState(1)
+  const [signedDetailQuantity, setSignedDetailQuantity] = useState(0)
   const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
+  const detailCartItem = cart.find((item) =>
+    item.variantId ? item.variantId === variantId : item.productId === product?.id,
+  )
+  const serverDetailQuantity = cartItems.find((item) =>
+    item.variantId === variantId,
+  )?.quantity || 0
+  const detailBasketQuantity = customer
+    ? Math.max(signedDetailQuantity, serverDetailQuantity)
+    : detailCartItem?.quantity || 0
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -332,6 +342,7 @@ function ProductDetailsPage() {
         quantity,
       )
       setNotice('Added to your basket. Sign in when you are ready to check out.')
+      setCartOpen(true)
       return
     }
     try {
@@ -340,7 +351,65 @@ function ProductDetailsPage() {
         body: { variantId, quantity },
       })
       await refreshCartCount()
+      setSignedDetailQuantity((current) => current + quantity)
       setNotice('Added to your basket.')
+      setCartOpen(true)
+    } catch (requestError) {
+      setActionError(requestError.message)
+    }
+  }
+
+  async function increaseDetailQuantity() {
+    if (!customer) {
+      if (detailCartItem) {
+        setGuestQuantity(detailCartItem.id, detailCartItem.quantity + 1)
+      } else {
+        addGuestItem(
+          { ...product, variants: product.variants.find((variant) => variant.id === variantId) ? [product.variants.find((variant) => variant.id === variantId)] : [] },
+          1,
+        )
+      }
+      setCartOpen(true)
+      return
+    }
+
+    try {
+      await apiRequest('/cart/items', {
+        method: 'POST',
+        body: { variantId, quantity: 1 },
+      })
+      setSignedDetailQuantity((current) => current + 1)
+      await refreshCartCount()
+      setCartOpen(true)
+    } catch (requestError) {
+      setActionError(requestError.message)
+    }
+  }
+
+  async function decreaseDetailQuantity() {
+    if (!customer) {
+      if (!detailCartItem) return
+      if (detailCartItem.quantity <= 1) removeFromCart(detailCartItem.id)
+      else setGuestQuantity(detailCartItem.id, detailCartItem.quantity - 1)
+      setCartOpen(true)
+      return
+    }
+
+    try {
+      if (detailBasketQuantity <= 1) {
+        await apiRequest(`/cart/items/${encodeURIComponent(variantId)}`, {
+          method: 'DELETE',
+        })
+        setSignedDetailQuantity(0)
+      } else {
+        await apiRequest(`/cart/items/${encodeURIComponent(variantId)}`, {
+          method: 'PUT',
+          body: { quantity: detailBasketQuantity - 1 },
+        })
+        setSignedDetailQuantity((current) => Math.max(0, current - 1))
+      }
+      await refreshCartCount()
+      setCartOpen(true)
     } catch (requestError) {
       setActionError(requestError.message)
     }
@@ -397,16 +466,30 @@ function ProductDetailsPage() {
                   </select>
                 </label>
               )}
-              <label className="store-field">
-                Quantity
-                <input
-                  type="number"
-                  min="1"
-                  max="99"
-                  value={quantity}
-                  onChange={(event) => setQuantity(Math.max(1, Math.min(99, Number(event.target.value) || 1)))}
-                />
-              </label>
+              {detailBasketQuantity > 0 ? (
+                <div className="product-detail-stepper" role="group" aria-label="Basket quantity">
+                  <button type="button" aria-label="Decrease basket quantity" onClick={decreaseDetailQuantity}>
+                    −
+                  </button>
+                  <output aria-live="polite">{detailBasketQuantity}</output>
+                  <button type="button" aria-label="Increase basket quantity" disabled={detailBasketQuantity >= 99} onClick={increaseDetailQuantity}>
+                    +
+                  </button>
+                </div>
+              ) : (
+                <div className="product-detail-quantity-row">
+                  <span>Quantity</span>
+                  <div className="product-detail-stepper" role="group" aria-label="Quantity">
+                    <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((current) => Math.max(1, current - 1))}>
+                      −
+                    </button>
+                    <output aria-live="polite">{quantity}</output>
+                    <button type="button" aria-label="Increase quantity" disabled={quantity >= 99} onClick={() => setQuantity((current) => Math.min(99, current + 1))}>
+                      +
+                    </button>
+                  </div>
+                </div>
+              )}
               {product.availableQuantity === 0 && <p className="store-form-error">Currently out of stock.</p>}
               <div className="product-detail-actions">
                 <button className="button button-green" type="button" onClick={addToCart} disabled={!variantId || product.availableQuantity === 0}>

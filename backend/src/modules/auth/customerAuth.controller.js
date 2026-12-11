@@ -1,8 +1,16 @@
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
+const { randomUUID } = require('node:crypto')
+const fs = require('node:fs/promises')
+const path = require('node:path')
 const { adminJwtSecret, nodeEnv } = require('../../config/environment')
 const createIpRateLimit = require('../../middleware/createIpRateLimit')
 const { prisma } = require('../../config/database')
+const {
+  catalogUploadsDirectory,
+  getPublicImageUrl,
+  validateImageContent,
+} = require('../../utils/imageUploads')
 
 const sessionCookie = 'aha_customer_session'
 const sessionMaxAge = 8 * 60 * 60 * 1000
@@ -54,6 +62,23 @@ function getProfileFields(body) {
   return fields
 }
 
+function getPasswordChangeFields(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw invalid('Password input must be an object.')
+  }
+  const { currentPassword, newPassword } = body
+  if (typeof currentPassword !== 'string' || currentPassword.length < 8 || currentPassword.length > 200) {
+    throw invalid('Current password must contain between 8 and 200 characters.')
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 200) {
+    throw invalid('New password must contain between 8 and 200 characters.')
+  }
+  if (currentPassword === newPassword) {
+    throw invalid('Choose a new password that differs from your current password.')
+  }
+  return { currentPassword, newPassword }
+}
+
 function setSessionCookie(res, token) {
   res.cookie(sessionCookie, token, {
     httpOnly: true,
@@ -81,6 +106,7 @@ function publicCustomer(user) {
     firstName: user.firstName,
     lastName: user.lastName,
     phone: user.phone,
+    avatarUrl: user.avatarUrl,
     createdAt: user.createdAt,
   }
 }
@@ -137,6 +163,7 @@ async function register(req, res) {
         firstName: true,
         lastName: true,
         phone: true,
+        avatarUrl: true,
         createdAt: true,
       },
     })
@@ -182,6 +209,7 @@ async function login(req, res) {
       firstName: true,
       lastName: true,
       phone: true,
+      avatarUrl: true,
       passwordHash: true,
       createdAt: true,
     },
@@ -224,17 +252,123 @@ async function updateProfile(req, res) {
       firstName: true,
       lastName: true,
       phone: true,
+      avatarUrl: true,
       createdAt: true,
     },
   })
   return res.json({ data: publicCustomer(data) })
 }
 
+async function updateAvatar(req, res) {
+  const file = req.files?.[0]
+  if (!file) {
+    const error = new Error('Choose a profile image to upload.')
+    error.statusCode = 400
+    error.code = 'INVALID_PROFILE_IMAGE'
+    throw error
+  }
+  const format = validateImageContent(file.buffer, file.mimetype)
+  if (!format) {
+    const error = new Error('The uploaded file is not a valid JPG, PNG, or WEBP image.')
+    error.statusCode = 415
+    error.code = 'INVALID_PROFILE_IMAGE'
+    throw error
+  }
+
+  await fs.mkdir(catalogUploadsDirectory, { recursive: true, mode: 0o750 })
+  const filename = `${randomUUID()}${format.extension}`
+  const filePath = path.join(catalogUploadsDirectory, filename)
+  await fs.writeFile(filePath, file.buffer, { flag: 'wx', mode: 0o640 })
+
+  const previousUrl = req.customer.avatarUrl
+  let data
+  try {
+    data = await prisma.user.update({
+      where: { id: req.customer.id },
+      data: { avatarUrl: getPublicImageUrl(filename) },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        avatarUrl: true,
+        createdAt: true,
+      },
+    })
+  } catch (error) {
+    await fs.unlink(filePath).catch(() => {})
+    throw error
+  }
+
+  if (previousUrl && previousUrl !== data.avatarUrl) {
+    const previousMatch =
+      /^\/api\/uploads\/catalog\/([0-9a-f-]+\.(?:jpg|png|webp))$/i.exec(previousUrl)
+    if (previousMatch) {
+      await fs.unlink(path.join(catalogUploadsDirectory, previousMatch[1])).catch(() => {})
+    }
+  }
+  return res.status(201).json({ data: publicCustomer(data) })
+}
+
+async function removeAvatar(req, res) {
+  const previousUrl = req.customer.avatarUrl
+  const data = await prisma.user.update({
+    where: { id: req.customer.id },
+    data: { avatarUrl: null },
+    select: {
+      id: true,
+      email: true,
+      firstName: true,
+      lastName: true,
+      phone: true,
+      avatarUrl: true,
+      createdAt: true,
+    },
+  })
+
+  if (previousUrl) {
+    const previousMatch =
+      /^\/api\/uploads\/catalog\/([0-9a-f-]+\.(?:jpg|png|webp))$/i.exec(previousUrl)
+    if (previousMatch) {
+      await fs.unlink(path.join(catalogUploadsDirectory, previousMatch[1])).catch(() => {})
+    }
+  }
+  return res.json({ data: publicCustomer(data) })
+}
+
+async function changePassword(req, res) {
+  const { currentPassword, newPassword } = getPasswordChangeFields(req.body)
+  const user = await prisma.user.findUnique({
+    where: { id: req.customer.id },
+    select: { passwordHash: true },
+  })
+  if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    return res.status(401).json({
+      error: {
+        code: 'CURRENT_PASSWORD_INVALID',
+        message: 'Your current password is incorrect.',
+      },
+    })
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 12)
+  await prisma.user.update({
+    where: { id: req.customer.id },
+    data: { passwordHash },
+  })
+  return res.json({ data: { passwordChanged: true } })
+}
+
 module.exports = {
   authRateLimit,
+  changePassword,
   getCurrentCustomer,
+  getPasswordChangeFields,
   login,
   logout,
   register,
+  removeAvatar,
   updateProfile,
+  updateAvatar,
 }

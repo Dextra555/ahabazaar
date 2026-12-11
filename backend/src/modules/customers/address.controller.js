@@ -69,4 +69,72 @@ async function createCustomerAddress(req, res) {
   return res.status(201).json({ data: address })
 }
 
-module.exports = { createCustomerAddress, listCustomerAddresses, parseAddress }
+async function updateCustomerAddress(req, res) {
+  const data = parseAddress(req.body)
+  const address = await prisma.$transaction(async (transaction) => {
+    const existing = await transaction.address.findFirst({
+      where: { id: req.params.id, userId: req.customer.id },
+      select: { id: true },
+    })
+    if (!existing) {
+      const error = new Error('Address not found.')
+      error.statusCode = 404
+      error.code = 'ADDRESS_NOT_FOUND'
+      throw error
+    }
+    if (data.isDefaultShipping) {
+      await transaction.address.updateMany({
+        where: {
+          userId: req.customer.id,
+          isDefaultShipping: true,
+          id: { not: existing.id },
+        },
+        data: { isDefaultShipping: false },
+      })
+    }
+    return transaction.address.update({
+      where: { id: existing.id },
+      data,
+    })
+  })
+  return res.json({ data: address })
+}
+
+async function deleteCustomerAddress(req, res) {
+  const deleted = await prisma.$transaction(async (transaction) => {
+    const existing = await transaction.address.findFirst({
+      where: { id: req.params.id, userId: req.customer.id },
+      select: { id: true, isDefaultShipping: true },
+    })
+    if (!existing) {
+      const error = new Error('Address not found.')
+      error.statusCode = 404
+      error.code = 'ADDRESS_NOT_FOUND'
+      throw error
+    }
+    await transaction.address.delete({ where: { id: existing.id } })
+    if (existing.isDefaultShipping) {
+      const nextAddress = await transaction.address.findFirst({
+        where: { userId: req.customer.id },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true },
+      })
+      if (nextAddress) {
+        await transaction.address.update({
+          where: { id: nextAddress.id },
+          data: { isDefaultShipping: true },
+        })
+      }
+    }
+    return existing
+  })
+  return res.json({ data: { id: deleted.id, deleted: true } })
+}
+
+module.exports = {
+  createCustomerAddress,
+  deleteCustomerAddress,
+  listCustomerAddresses,
+  parseAddress,
+  updateCustomerAddress,
+}

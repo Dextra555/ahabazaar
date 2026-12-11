@@ -65,6 +65,7 @@ async function requireCustomer(req, res, next) {
       firstName: true,
       lastName: true,
       phone: true,
+      avatarUrl: true,
       createdAt: true,
     },
   })
@@ -78,3 +79,4 @@ async function requireCustomer(req, res, next) {
 }
 
 module.exports = requireCustomer
+module.exports.getCustomerToken = getCustomerToken

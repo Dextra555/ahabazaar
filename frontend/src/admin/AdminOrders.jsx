@@ -37,6 +37,10 @@ function AdminOrders() {
   const [updating, setUpdating] = useState(false)
   const [notice, setNotice] = useState('')
   const [trackingNumber, setTrackingNumber] = useState('')
+  const [deliveryPartners, setDeliveryPartners] = useState([])
+  const [deliveryPartnerId, setDeliveryPartnerId] = useState('')
+  const [deliveryEarnings, setDeliveryEarnings] = useState('')
+  const [assigningDelivery, setAssigningDelivery] = useState(false)
   const params = new URLSearchParams({ page: String(page), limit: '20' })
   if (search) params.set('search', search)
   if (status) params.set('status', status)
@@ -72,6 +76,16 @@ function AdminOrders() {
       const { data } = await apiRequest(`/admin/orders/${encodeURIComponent(orderId)}`)
       setSelectedOrder(data)
       setTrackingNumber(data.trackingNumber || '')
+      setDeliveryPartnerId(data.deliveryAssignment?.deliveryPartner?.id || '')
+      setDeliveryEarnings(
+        data.deliveryAssignment ? String(data.deliveryAssignment.earningsAmount) : '',
+      )
+      try {
+        const { data: availablePartners } = await apiRequest('/admin/delivery-partners?available=true')
+        setDeliveryPartners(availablePartners)
+      } catch (requestError) {
+        setDetailError(messageOf(requestError))
+      }
     } catch (requestError) {
       setDetailError(messageOf(requestError))
     } finally {
@@ -99,6 +113,57 @@ function AdminOrders() {
       setDetailError(messageOf(requestError))
     } finally {
       setUpdating(false)
+    }
+  }
+
+  async function recordCashOnDeliveryPayment() {
+    if (!selectedOrder) return
+    setUpdating(true)
+    setDetailError('')
+    setNotice('')
+    try {
+      const { data } = await apiRequest(
+        `/admin/orders/${encodeURIComponent(selectedOrder.id)}/cash-payment`,
+        { method: 'POST' },
+      )
+      setSelectedOrder({ ...selectedOrder, ...data })
+      setNotice('Cash payment recorded.')
+      setRefreshKey((key) => key + 1)
+    } catch (requestError) {
+      setDetailError(messageOf(requestError))
+    } finally {
+      setUpdating(false)
+    }
+  }
+
+  async function assignDelivery() {
+    if (!selectedOrder) return
+    setAssigningDelivery(true)
+    setDetailError('')
+    setNotice('')
+    try {
+      const { data } = await apiRequest(
+        `/admin/orders/${encodeURIComponent(selectedOrder.id)}/delivery-assignment`,
+        {
+          method: 'POST',
+          body: {
+            partnerId: deliveryPartnerId,
+            earningsAmount: Number(deliveryEarnings),
+          },
+        },
+      )
+      const { data: detail } = await apiRequest(`/admin/orders/${encodeURIComponent(selectedOrder.id)}`)
+      setSelectedOrder(detail)
+      setDeliveryPartnerId(data.deliveryPartnerId)
+      setDeliveryEarnings(String(data.earningsAmount))
+      setNotice('Delivery partner assignment saved.')
+      setRefreshKey((key) => key + 1)
+      const { data: availablePartners } = await apiRequest('/admin/delivery-partners?available=true')
+      setDeliveryPartners(availablePartners)
+    } catch (requestError) {
+      setDetailError(messageOf(requestError))
+    } finally {
+      setAssigningDelivery(false)
     }
   }
 
@@ -157,7 +222,7 @@ function AdminOrders() {
         {loading ? <p className="admin-loading">Loading orders…</p> : error ? null : orders.length ? (
           <table className="admin-table admin-orders-table">
             <thead>
-              <tr><th>Order</th><th>Customer</th><th>Products</th><th>Total</th><th>Payment</th><th>Status</th><th>Placed</th><th /></tr>
+              <tr><th>Order</th><th>Customer</th><th>Products</th><th>Total</th><th>Payment</th><th>Status</th><th>Delivery partner</th><th>Placed</th><th /></tr>
             </thead>
             <tbody>
               {orders.map((order) => (
@@ -170,8 +235,13 @@ function AdminOrders() {
                   </td>
                   <td>{order.items.map((item) => `${item.productName} × ${item.quantity}`).join(', ')}</td>
                   <td>{currency.format(order.grandTotal)}</td>
-                  <td>{order.paymentStatus}</td>
+                  <td>
+                    {order.paymentMethod === 'cash_on_delivery' ? 'Cash on delivery' : 'Online'} · {order.paymentStatus}
+                  </td>
                   <td><span className={`admin-status status-${order.status.toLowerCase()}`}>{order.status}</span></td>
+                  <td>{order.deliveryAssignment
+                    ? `${order.deliveryAssignment.deliveryPartner.name} · ${order.deliveryAssignment.status}`
+                    : 'Unassigned'}</td>
                   <td>{new Date(order.createdAt).toLocaleString('en-GB')}</td>
                   <td><button className="admin-text-button" type="button" onClick={() => openOrder(order.id)}>View details</button></td>
                 </tr>
@@ -234,7 +304,79 @@ function AdminOrders() {
                   <p><span>Delivery</span><strong>{currency.format(selectedOrder.shippingTotal)}</strong></p>
                   <p><span>Total</span><strong>{currency.format(selectedOrder.grandTotal)}</strong></p>
                 </div>
-                <p className="admin-order-meta">Placed {new Date(selectedOrder.createdAt).toLocaleString('en-GB')} · Payment {selectedOrder.paymentStatus}</p>
+                <p className="admin-order-meta">
+                  Placed {new Date(selectedOrder.createdAt).toLocaleString('en-GB')} ·
+                  {' '}{selectedOrder.paymentMethod === 'cash_on_delivery' ? 'Cash on delivery' : 'Online'} · Payment {selectedOrder.paymentStatus}
+                </p>
+                <section className="admin-delivery-assignment">
+                  <div>
+                    <p className="admin-eyebrow">LAST-MILE DELIVERY</p>
+                    <h3>Delivery assignment</h3>
+                    {selectedOrder.deliveryAssignment ? (
+                      <p>
+                        {selectedOrder.deliveryAssignment.deliveryPartner.name}
+                        {' · '}{selectedOrder.deliveryAssignment.deliveryPartner.phone}
+                        {' · '}{selectedOrder.deliveryAssignment.status}
+                        {' · Assigned '}{new Date(selectedOrder.deliveryAssignment.assignedAt).toLocaleString('en-GB')}
+                      </p>
+                    ) : <p>No partner assigned yet.</p>}
+                  </div>
+                  {['PROCESSING', 'SHIPPED'].includes(selectedOrder.status) &&
+                    !['DELIVERED', 'CANCELLED'].includes(selectedOrder.deliveryAssignment?.status) && (
+                      <div className="admin-delivery-assignment-form">
+                        <label>
+                          Available delivery partner
+                          <select value={deliveryPartnerId} onChange={(event) => setDeliveryPartnerId(event.target.value)} required>
+                            <option value="">
+                              {!deliveryPartners.length && !selectedOrder.deliveryAssignment
+                                ? 'No available delivery partners'
+                                : 'Choose a partner'}
+                            </option>
+                            {[
+                              ...deliveryPartners,
+                              ...(selectedOrder.deliveryAssignment &&
+                              !deliveryPartners.some((partner) => partner.id === selectedOrder.deliveryAssignment.deliveryPartner.id)
+                                ? [selectedOrder.deliveryAssignment.deliveryPartner]
+                                : []),
+                            ].map((partner) => (
+                              <option key={partner.id} value={partner.id}>
+                                {partner.name} · {partner.phone} · {partner.availabilityStatus}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label>
+                          Delivery earnings (£)
+                          <input type="number" min="0" max="9999999.99" step="0.01" value={deliveryEarnings} onChange={(event) => setDeliveryEarnings(event.target.value)} required />
+                        </label>
+                        <button
+                          className="admin-primary-button"
+                          type="button"
+                          disabled={assigningDelivery || !deliveryPartnerId || deliveryEarnings === ''}
+                          onClick={assignDelivery}
+                        >
+                          {assigningDelivery ? 'Saving assignment…' : selectedOrder.deliveryAssignment ? 'Reassign delivery' : 'Assign delivery'}
+                        </button>
+                      </div>
+                    )}
+                  {selectedOrder.deliveryAssignment?.status === 'DELIVERED' && (
+                    <p className="admin-delivery-complete">Delivered {new Date(selectedOrder.deliveryAssignment.deliveredAt).toLocaleString('en-GB')}</p>
+                  )}
+                  {selectedOrder.deliveryAssignment?.failureReason && (
+                    <p className="admin-form-error">Latest delivery failure: {selectedOrder.deliveryAssignment.failureReason}</p>
+                  )}
+                  {selectedOrder.deliveryAssignment?.statusHistory?.length > 0 && (
+                    <ol className="admin-order-history">
+                      {selectedOrder.deliveryAssignment.statusHistory.map((entry, index) => (
+                        <li key={`${entry.createdAt}-${index}`}>
+                          <strong>{entry.fromStatus ? `${entry.fromStatus} → ` : ''}{entry.toStatus}</strong>
+                          <time>{new Date(entry.createdAt).toLocaleString('en-GB')}</time>
+                          {entry.reason && <span>{entry.reason}</span>}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </section>
                 <div className="admin-order-status-update">
                   <label>
                     Tracking number
@@ -253,6 +395,18 @@ function AdminOrders() {
                         Mark {nextStatus.toLowerCase()}
                       </button>
                     ))}
+                    {selectedOrder.paymentMethod === 'cash_on_delivery' &&
+                      selectedOrder.paymentStatus === 'PENDING' &&
+                      ['SHIPPED', 'DELIVERED'].includes(selectedOrder.status) && (
+                        <button
+                          className="admin-primary-button"
+                          type="button"
+                          disabled={updating}
+                          onClick={recordCashOnDeliveryPayment}
+                        >
+                          Record cash received
+                        </button>
+                      )}
                   </div>
                 </div>
                 {detailError && <p className="admin-form-error" role="alert">{detailError}</p>}

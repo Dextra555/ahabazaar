@@ -1,13 +1,48 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { assertOrderStatusTransition } = require('../src/modules/orders/orderStatus')
+const { mapOrder } = require('../src/modules/orders/order.controller')
 
-test('pending orders can be confirmed or cancelled before payment capture', () => {
-  assert.doesNotThrow(() =>
+test('customer order mapping includes the admin-entered tracking number', () => {
+  const order = mapOrder({
+    id: 'order-1',
+    orderNumber: 'AB-123',
+    status: 'SHIPPED',
+    paymentStatus: 'PENDING',
+    currency: 'GBP',
+    subtotal: '25.00',
+    shippingTotal: '4.99',
+    discountTotal: '0.00',
+    taxTotal: '0.00',
+    grandTotal: '29.99',
+    trackingNumber: 'TRACK-123',
+    shippingRecipient: 'Customer',
+    shippingPhone: null,
+    shippingLine1: '1 Market Street',
+    shippingLine2: null,
+    shippingCity: 'London',
+    shippingRegion: null,
+    shippingPostalCode: 'SW1A 1AA',
+    shippingCountryCode: 'GB',
+    customerNote: null,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-01-02T00:00:00.000Z'),
+    statusHistory: [],
+    items: [],
+    payments: [{ provider: 'cash_on_delivery', status: 'PENDING' }],
+  })
+
+  assert.equal(order.trackingNumber, 'TRACK-123')
+  assert.equal(order.paymentMethod, 'cash_on_delivery')
+})
+
+test('pending orders can be cancelled but not confirmed before payment capture', () => {
+  assert.throws(() =>
     assertOrderStatusTransition(
       { status: 'PENDING', paymentStatus: 'PENDING' },
       'CONFIRMED',
     ),
+    { code: 'PAYMENT_REQUIRED', statusCode: 409 },
   )
   assert.doesNotThrow(() =>
     assertOrderStatusTransition(
@@ -24,7 +59,7 @@ test('captured orders cannot be cancelled without a payment provider', () => {
         { status: 'PROCESSING', paymentStatus: 'CAPTURED' },
         'CANCELLED',
       ),
-    { code: 'PAYMENT_PROVIDER_NOT_CONFIGURED', statusCode: 409 },
+    { code: 'REFUND_REQUIRED', statusCode: 409 },
   )
 })
 
@@ -35,15 +70,49 @@ test('refund status cannot be set without a payment provider', () => {
         { status: 'DELIVERED', paymentStatus: 'CAPTURED' },
         'REFUNDED',
       ),
-    { code: 'PAYMENT_PROVIDER_NOT_CONFIGURED', statusCode: 409 },
+    { code: 'REFUND_PROCESSING_NOT_CONFIGURED', statusCode: 409 },
   )
 })
 
-test('confirmed orders can progress while payment remains pending', () => {
+test('confirmed orders cannot progress until payment is captured', () => {
+  assert.throws(
+    () =>
+      assertOrderStatusTransition(
+        { status: 'CONFIRMED', paymentStatus: 'PENDING' },
+        'PROCESSING',
+      ),
+    { code: 'PAYMENT_REQUIRED', statusCode: 409 },
+  )
+})
+
+test('paid confirmed orders can progress', () => {
   assert.doesNotThrow(() =>
     assertOrderStatusTransition(
-      { status: 'CONFIRMED', paymentStatus: 'PENDING' },
+      { status: 'CONFIRMED', paymentStatus: 'CAPTURED' },
       'PROCESSING',
+    ),
+  )
+})
+
+test('cash-on-delivery orders can be fulfilled while payment remains pending', () => {
+  assert.doesNotThrow(() =>
+    assertOrderStatusTransition(
+      {
+        status: 'PENDING',
+        paymentStatus: 'PENDING',
+        paymentMethod: 'cash_on_delivery',
+      },
+      'CONFIRMED',
+    ),
+  )
+  assert.doesNotThrow(() =>
+    assertOrderStatusTransition(
+      {
+        status: 'SHIPPED',
+        paymentStatus: 'PENDING',
+        paymentMethod: 'cash_on_delivery',
+      },
+      'DELIVERED',
     ),
   )
 })

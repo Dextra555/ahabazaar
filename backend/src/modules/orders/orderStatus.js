@@ -18,8 +18,18 @@ function orderStatusError(message, code = 'INVALID_ORDER_UPDATE') {
 function assertOrderStatusTransition(order, nextStatus) {
   if (nextStatus === 'REFUNDED') {
     throw orderStatusError(
-      'Refunds cannot be recorded until a payment provider is configured.',
-      'PAYMENT_PROVIDER_NOT_CONFIGURED',
+      'Refund processing is not available in the admin API yet.',
+      'REFUND_PROCESSING_NOT_CONFIGURED',
+    )
+  }
+  if (
+    ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(nextStatus) &&
+    order.paymentStatus !== 'CAPTURED' &&
+    !(order.paymentMethod === 'cash_on_delivery' && order.paymentStatus === 'PENDING')
+  ) {
+    throw orderStatusError(
+      'Payment must be captured before an order can be fulfilled.',
+      'PAYMENT_REQUIRED',
     )
   }
   if (!transitions[order.status]?.has(nextStatus)) {
@@ -29,8 +39,8 @@ function assertOrderStatusTransition(order, nextStatus) {
   }
   if (nextStatus === 'CANCELLED' && order.paymentStatus === 'CAPTURED') {
     throw orderStatusError(
-      'A captured payment cannot be cancelled without a payment provider refund.',
-      'PAYMENT_PROVIDER_NOT_CONFIGURED',
+      'A captured payment must be refunded or returned before the order can be cancelled.',
+      'REFUND_REQUIRED',
     )
   }
 }

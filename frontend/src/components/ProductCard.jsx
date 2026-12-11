@@ -14,7 +14,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../store.jsx'
 import { useCustomerSession } from '../context/CustomerSessionContext.jsx'
-import { apiRequest } from '../services/api.js'
+import { apiRequest, resolveMediaUrl } from '../services/api.js'
 import QuickView from './QuickView.jsx'
 
 const currencyFormatter = new Intl.NumberFormat('en-GB', {
@@ -49,10 +49,15 @@ function ProductCard({ product }) {
   const [quickViewOpen, setQuickViewOpen] = useState(false)
   const [actionError, setActionError] = useState('')
   const [quantity, setQuantity] = useState(1)
+  const [signedInQuantity, setSignedInQuantity] = useState(0)
   const navigate = useNavigate()
-  const { customer, refreshCartCount } = useCustomerSession()
+  const { customer, cartItems, wishlistItems, refreshCartCount, toggleServerWishlist } = useCustomerSession()
   const {
     addToCart,
+    cart,
+    setCartOpen,
+    setQuantity: setGuestQuantity,
+    removeFromCart,
     toggleWishlist,
     isWishlisted,
     trackView,
@@ -63,7 +68,7 @@ function ProductCard({ product }) {
   const productImage =
     product.imageUrl && failedImageUrl !== product.imageUrl ? (
       <img
-        src={product.imageUrl}
+        src={resolveMediaUrl(product.imageUrl)}
         alt={product.name}
         loading="lazy"
         onError={() => setFailedImageUrl(product.imageUrl)}
@@ -90,8 +95,20 @@ function ProductCard({ product }) {
     comparePrice && activePrice !== null && comparePrice > activePrice
       ? Math.round(((comparePrice - activePrice) / comparePrice) * 100)
       : 0
-  const wishlisted = isWishlisted(product.id)
+  const wishlisted =
+    wishlistItems.some((item) => item.productId === product.id) ||
+    isWishlisted(product.id)
   const isCompared = comparison.some((item) => item.id === product.id)
+  const variantId = product.variants?.[0]?.id
+  const guestQuantity = cart.find((item) =>
+    item.variantId ? item.variantId === variantId : item.productId === product.id,
+  )?.quantity || 0
+  const serverQuantity = cartItems.find((item) =>
+    item.variantId === variantId,
+  )?.quantity || 0
+  const basketQuantity = customer
+    ? Math.max(signedInQuantity, serverQuantity)
+    : guestQuantity
 
   async function handleAddToBasket(event) {
     event.preventDefault()
@@ -103,6 +120,7 @@ function ProductCard({ product }) {
     }
     if (!customer) {
       addToCart(product, quantity)
+      setCartOpen(true)
       setAdded(true)
       window.setTimeout(() => setAdded(false), 1600)
       return
@@ -113,6 +131,8 @@ function ProductCard({ product }) {
         body: { variantId: variant.id, quantity },
       })
       await refreshCartCount()
+      setSignedInQuantity((current) => current + quantity)
+      setCartOpen(true)
       setAdded(true)
       window.setTimeout(() => setAdded(false), 1600)
     } catch (error) {
@@ -128,6 +148,69 @@ function ProductCard({ product }) {
   function openQuickView() {
     trackView(product)
     setQuickViewOpen(true)
+  }
+
+  async function increaseBasketQuantity() {
+    if (!customer) {
+      if (guestQuantity > 0) {
+        setGuestQuantity(
+          cart.find((item) =>
+            item.variantId ? item.variantId === variantId : item.productId === product.id,
+          ).id,
+          guestQuantity + 1,
+        )
+      } else {
+        addToCart(product, 1)
+      }
+      setCartOpen(true)
+      return
+    }
+
+    if (!variantId) return
+    try {
+      await apiRequest('/cart/items', {
+        method: 'POST',
+        body: { variantId, quantity: 1 },
+      })
+      setSignedInQuantity((current) => current + 1)
+      await refreshCartCount()
+      setCartOpen(true)
+    } catch (error) {
+      setActionError(error.message)
+    }
+  }
+
+  async function decreaseBasketQuantity() {
+    if (!customer) {
+      const cartItem = cart.find((item) =>
+        item.variantId ? item.variantId === variantId : item.productId === product.id,
+      )
+      if (!cartItem) return
+      if (guestQuantity <= 1) removeFromCart(cartItem.id)
+      else setGuestQuantity(cartItem.id, guestQuantity - 1)
+      setCartOpen(true)
+      return
+    }
+
+    if (!variantId) return
+    try {
+      if (basketQuantity <= 1) {
+        await apiRequest(`/cart/items/${encodeURIComponent(variantId)}`, {
+          method: 'DELETE',
+        })
+        setSignedInQuantity(0)
+      } else {
+        await apiRequest(`/cart/items/${encodeURIComponent(variantId)}`, {
+          method: 'PUT',
+          body: { quantity: basketQuantity - 1 },
+        })
+        setSignedInQuantity((current) => Math.max(0, current - 1))
+      }
+      await refreshCartCount()
+      setCartOpen(true)
+    } catch (error) {
+      setActionError(error.message)
+    }
   }
 
   return (
@@ -148,7 +231,18 @@ function ProductCard({ product }) {
           className={`product-wish ${wishlisted ? 'is-wished' : ''}`}
           type="button"
           aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-          onClick={() => toggleWishlist(product)}
+          onClick={async () => {
+            if (!customer) {
+              toggleWishlist(product)
+              return
+            }
+            if (!variantId) return
+            try {
+              await toggleServerWishlist(variantId)
+            } catch (error) {
+              setActionError(error.message)
+            }
+          }}
         >
           <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} />
         </button>
@@ -214,43 +308,65 @@ function ProductCard({ product }) {
         ) : (
           <p className="product-price product-price-muted">Price unavailable</p>
         )}
-        <div className="product-quantity-control" role="group" aria-label={`Quantity for ${product.name}`}>
-          <span>Qty</span>
-          <button
-            type="button"
-            aria-label={`Decrease ${product.name} quantity`}
-            disabled={quantity <= 1}
-            onClick={() => setQuantity((current) => Math.max(1, current - 1))}
-          >
-            <Minus size={13} aria-hidden="true" />
-          </button>
-          <output aria-live="polite">{quantity}</output>
-          <button
-            type="button"
-            aria-label={`Increase ${product.name} quantity`}
-            disabled={quantity >= 99}
-            onClick={() => setQuantity((current) => Math.min(99, current + 1))}
-          >
-            <Plus size={13} aria-hidden="true" />
-          </button>
-        </div>
-        <button
-          className={`product-add-button ${added ? 'is-added' : ''}`}
-          type="button"
-          onClick={handleAddToBasket}
-          disabled={outOfStock || !product.variants?.length}
-        >
-          {added ? (
-            <>
-              <Check size={15} aria-hidden="true" /> Added
-            </>
-          ) : (
-            <>
-              <ShoppingBasket size={15} aria-hidden="true" />
-              {outOfStock ? 'Out of stock' : !product.variants?.length ? 'Unavailable' : 'Add to basket'}
-            </>
-          )}
-        </button>
+        {basketQuantity > 0 ? (
+          <div className="product-card-stepper" role="group" aria-label={`Basket quantity for ${product.name}`}>
+            <button
+              type="button"
+              aria-label={`Decrease ${product.name} quantity`}
+              onClick={decreaseBasketQuantity}
+            >
+              <Minus size={16} aria-hidden="true" />
+            </button>
+            <output aria-live="polite">{basketQuantity}</output>
+            <button
+              type="button"
+              aria-label={`Increase ${product.name} quantity`}
+              disabled={basketQuantity >= 99}
+              onClick={increaseBasketQuantity}
+            >
+              <Plus size={16} aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <div className="product-card-add-row">
+            <div className="product-quantity-control" role="group" aria-label={`Quantity for ${product.name}`}>
+              <button
+                type="button"
+                aria-label={`Decrease ${product.name} quantity`}
+                disabled={quantity <= 1}
+                onClick={() => setQuantity((current) => Math.max(1, current - 1))}
+              >
+                <Minus size={13} aria-hidden="true" />
+              </button>
+              <output aria-live="polite">{quantity}</output>
+              <button
+                type="button"
+                aria-label={`Increase ${product.name} quantity`}
+                disabled={quantity >= 99}
+                onClick={() => setQuantity((current) => Math.min(99, current + 1))}
+              >
+                <Plus size={13} aria-hidden="true" />
+              </button>
+            </div>
+            <button
+              className={`product-add-button ${added ? 'is-added' : ''}`}
+              type="button"
+              onClick={handleAddToBasket}
+              disabled={outOfStock || !product.variants?.length}
+            >
+              {added ? (
+                <>
+                  <Check size={15} aria-hidden="true" /> Added
+                </>
+              ) : (
+                <>
+                  <ShoppingBasket size={15} aria-hidden="true" />
+                  {outOfStock ? 'Out of stock' : !product.variants?.length ? 'Unavailable' : 'Add'}
+                </>
+              )}
+            </button>
+          </div>
+        )}
         {actionError && <p className="store-form-error" role="alert">{actionError}</p>}
       </div>
 

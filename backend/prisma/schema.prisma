@@ -31,6 +31,28 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum DeliveryPartnerAccountStatus {
+  ACTIVE
+  INACTIVE
+  DELETED
+}
+
+enum DeliveryPartnerAvailabilityStatus {
+  AVAILABLE
+  BUSY
+  OFFLINE
+}
+
+enum DeliveryStatus {
+  ASSIGNED
+  ACCEPTED
+  PICKED_UP
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
 model User {
   id           String                 @id @default(cuid()) @db.VarChar(30)
   email        String                 @unique @db.VarChar(191)
@@ -38,6 +60,7 @@ model User {
   firstName    String?                @db.VarChar(100)
   lastName     String?                @db.VarChar(100)
   phone        String?                @db.VarChar(32)
+  avatarUrl    String?                @db.VarChar(2048)
   isActive     Boolean                @default(true)
   roles        UserRoleAssignment[]
   addresses    Address[]
@@ -45,6 +68,8 @@ model User {
   wishlist     Wishlist?
   orders       Order[]
   orderStatusChanges OrderStatusHistory[]
+  deliveryAssignmentsCreated DeliveryAssignment[] @relation("DeliveryAssignmentAssignedBy")
+  deliveryStatusChanges DeliveryStatusHistory[] @relation("DeliveryStatusChangedByAdmin")
   inventoryAdjustments InventoryAdjustment[]
   createdAt    DateTime               @default(now()) @db.DateTime(3)
   updatedAt    DateTime               @updatedAt @db.DateTime(3)
@@ -91,6 +116,21 @@ model Category {
 
   @@index([parentId, sortOrder])
   @@index([isActive, sortOrder])
+}
+
+model HomepageBanner {
+  id              String   @id @default(cuid()) @db.VarChar(30)
+  name            String   @db.VarChar(150)
+  imageUrl        String   @db.VarChar(2048)
+  mobileImageUrl  String?  @db.VarChar(2048)
+  altText         String?  @db.VarChar(255)
+  linkUrl         String?  @db.VarChar(2048)
+  enabled         Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now()) @db.DateTime(3)
+  updatedAt       DateTime @updatedAt @db.DateTime(3)
+
+  @@index([enabled, sortOrder, createdAt])
 }
 
 model HomepageCampaign {
@@ -345,6 +385,8 @@ model Order {
   user                User          @relation(fields: [userId], references: [id], onDelete: Restrict)
   items               OrderItem[]
   payments            Payment[]
+  deliveryAssignment  DeliveryAssignment?
+  deliveryStatusHistory DeliveryStatusHistory[]
   statusHistory       OrderStatusHistory[]
   createdAt           DateTime      @default(now()) @db.DateTime(3)
   updatedAt           DateTime      @updatedAt @db.DateTime(3)
@@ -403,4 +445,84 @@ model Payment {
 
   @@index([orderId, createdAt])
   @@index([status, createdAt])
+  @@unique([orderId, provider])
+}
+
+model DeliveryPartner {
+  id                 String                               @id @default(cuid()) @db.VarChar(30)
+  name               String                               @db.VarChar(150)
+  email              String                               @unique @db.VarChar(191)
+  phone              String                               @db.VarChar(32)
+  passwordHash       String                               @db.VarChar(255)
+  profileImageUrl    String?                              @db.VarChar(2048)
+  address            String?                              @db.Text
+  vehicleType        String?                              @db.VarChar(80)
+  vehicleNumber      String?                              @db.VarChar(50)
+  accountStatus      DeliveryPartnerAccountStatus         @default(ACTIVE)
+  availabilityStatus DeliveryPartnerAvailabilityStatus    @default(AVAILABLE)
+  assignments        DeliveryAssignment[]
+  statusHistory      DeliveryStatusHistory[]              @relation("DeliveryStatusHistoryPartner")
+  changesMade        DeliveryStatusHistory[]              @relation("DeliveryStatusHistoryActor")
+  createdAt          DateTime                             @default(now()) @db.DateTime(3)
+  updatedAt          DateTime                             @updatedAt @db.DateTime(3)
+
+  @@index([accountStatus, availabilityStatus, name])
+  @@map("delivery_partners")
+}
+
+model DeliveryAssignment {
+  id                String         @id @default(cuid()) @db.VarChar(30)
+  orderId           String         @unique @db.VarChar(30)
+  deliveryPartnerId String         @db.VarChar(30)
+  assignedByAdminId String         @db.VarChar(30)
+  status            DeliveryStatus @default(ASSIGNED)
+  earningsAmount    Decimal        @default(0) @db.Decimal(12, 2)
+  assignedAt        DateTime       @default(now()) @db.DateTime(3)
+  acceptedAt        DateTime?      @db.DateTime(3)
+  pickedUpAt        DateTime?      @db.DateTime(3)
+  outForDeliveryAt  DateTime?      @db.DateTime(3)
+  deliveredAt       DateTime?      @db.DateTime(3)
+  failedAt          DateTime?      @db.DateTime(3)
+  failureReason     String?        @db.VarChar(1000)
+  order             Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  deliveryPartner   DeliveryPartner @relation(fields: [deliveryPartnerId], references: [id], onDelete: Restrict)
+  assignedByAdmin   User           @relation("DeliveryAssignmentAssignedBy", fields: [assignedByAdminId], references: [id], onDelete: Restrict)
+  statusHistory     DeliveryStatusHistory[]
+  createdAt         DateTime       @default(now()) @db.DateTime(3)
+  updatedAt         DateTime       @updatedAt @db.DateTime(3)
+
+  @@index([deliveryPartnerId, status, assignedAt])
+  @@index([status, assignedAt])
+  @@map("delivery_assignments")
+}
+
+model DeliveryStatusHistory {
+  id                  String         @id @default(cuid()) @db.VarChar(30)
+  assignmentId        String         @db.VarChar(30)
+  orderId             String         @db.VarChar(30)
+  deliveryPartnerId   String         @db.VarChar(30)
+  changedByAdminId    String?        @db.VarChar(30)
+  changedByPartnerId  String?        @db.VarChar(30)
+  fromStatus          DeliveryStatus?
+  toStatus            DeliveryStatus
+  reason              String?        @db.VarChar(1000)
+  createdAt           DateTime       @default(now()) @db.DateTime(3)
+  assignment          DeliveryAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  order               Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  deliveryPartner     DeliveryPartner @relation("DeliveryStatusHistoryPartner", fields: [deliveryPartnerId], references: [id], onDelete: Restrict)
+  changedByAdmin      User?          @relation("DeliveryStatusChangedByAdmin", fields: [changedByAdminId], references: [id], onDelete: SetNull)
+  changedByPartner    DeliveryPartner? @relation("DeliveryStatusHistoryActor", fields: [changedByPartnerId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@index([assignmentId, createdAt])
+  @@index([deliveryPartnerId, createdAt])
+  @@map("delivery_status_history")
+}
+
+model NewsletterSubscription {
+  id           String   @id @default(cuid()) @db.VarChar(30)
+  email        String   @unique @db.VarChar(191)
+  subscribedAt DateTime @default(now()) @db.DateTime(3)
+  createdAt    DateTime @default(now()) @db.DateTime(3)
+  updatedAt    DateTime @updatedAt @db.DateTime(3)
 }

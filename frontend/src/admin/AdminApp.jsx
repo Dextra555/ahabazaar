@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import {
   Archive,
   ArrowLeft,
+  Eye,
+  EyeOff,
   LogOut,
   Package,
   Pencil,
@@ -9,16 +11,32 @@ import {
   Search,
   X,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { apiRequest, apiUploadImage, resolveMediaUrl } from '../services/api.js'
 import AdminLayout from './AdminLayout.jsx'
 import AdminDashboard from './AdminDashboard.jsx'
 import CampaignManager from './CampaignManager.jsx'
+import HomepageBannerManager from './HomepageBannerManager.jsx'
 import AdminCustomers from './AdminCustomers.jsx'
 import AdminInventory from './AdminInventory.jsx'
 import AdminOrders from './AdminOrders.jsx'
+import AdminDeliveryPartners from './AdminDeliveryPartners.jsx'
+import LatestArrivalsManager from './LatestArrivalsManager.jsx'
 import ImageUploadField from './ImageUploadField.jsx'
 import './Admin.css'
+
+const adminTabs = [
+  'dashboard',
+  'products',
+  'categories',
+  'campaigns',
+  'homepage-banners',
+  'latest-arrivals',
+  'orders',
+  'delivery-partners',
+  'customers',
+  'inventory',
+]
 
 const blankVariant = () => ({
   name: '',
@@ -401,12 +419,16 @@ function CategoryEditor({ initialValue, categories, onCancel, onSave, saving }) 
 }
 
 function AdminApp() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const pathTab = location.pathname.replace(/^\/admin\/?/, '').split('/')[0]
+  const tab = adminTabs.includes(pathTab) ? pathTab : 'dashboard'
   const [admin, setAdmin] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loginError, setLoginError] = useState('')
-  const [tab, setTab] = useState('dashboard')
   const [categories, setCategories] = useState([])
   const [records, setRecords] = useState([])
   const [loadedRequestKey, setLoadedRequestKey] = useState(null)
@@ -446,7 +468,7 @@ function AdminApp() {
   }, [])
 
   useEffect(() => {
-    if (!admin || ['dashboard', 'orders', 'customers', 'inventory'].includes(tab)) return undefined
+    if (!admin || ['dashboard', 'orders', 'delivery-partners', 'customers', 'inventory', 'latest-arrivals', 'homepage-banners'].includes(tab)) return undefined
     let active = true
     getAllCategories()
       .then((data) => {
@@ -464,7 +486,7 @@ function AdminApp() {
   }, [admin, refreshKey, tab])
 
   useEffect(() => {
-    if (!admin || ['campaigns', 'dashboard', 'orders', 'customers', 'inventory'].includes(tab)) return undefined
+    if (!admin || ['campaigns', 'dashboard', 'orders', 'delivery-partners', 'customers', 'inventory', 'latest-arrivals', 'homepage-banners'].includes(tab)) return undefined
     let active = true
     const params = new URLSearchParams({ page: String(page), limit: '20' })
     if (search) params.set('search', search)
@@ -488,6 +510,13 @@ function AdminApp() {
       active = false
     }
   }, [admin, requestKey, tab, page, search, statusFilter, categoryFilter])
+
+  useEffect(() => {
+    if (pathTab && !adminTabs.includes(pathTab)) {
+      navigate('/admin', { replace: true })
+    }
+  }, [pathTab, navigate])
+
   const isEditing = Boolean(editingProduct || editingCategory)
   const pageTitle =
     tab === 'dashboard'
@@ -498,14 +527,23 @@ function AdminApp() {
           ? 'Categories'
           : tab === 'orders'
             ? 'Orders'
+            : tab === 'delivery-partners'
+              ? 'Delivery Partners'
             : tab === 'customers'
               ? 'Customers'
+              : tab === 'homepage-banners'
+                ? 'Home Page Banners'
+                : tab === 'latest-arrivals'
+                  ? 'Latest Arrivals'
               : tab === 'inventory'
                 ? 'Inventory'
-            : 'Campaigns'
+                : tab === 'campaigns'
+                  ? 'Campaigns'
+                  : 'Catalog management'
 
   function changeTab(nextTab) {
-    setTab(nextTab)
+    const nextPath = nextTab === 'dashboard' ? '/admin' : `/admin/${nextTab}`
+    if (location.pathname !== nextPath) navigate(nextPath)
     if (nextTab !== 'campaigns') setPage(1)
     setNotice('')
     setEditingCategory(null)
@@ -700,19 +738,40 @@ function AdminApp() {
       <main className="admin-screen">
         <form className="admin-login" onSubmit={submitLogin}>
           <Link className="admin-back-link" to="/"><ArrowLeft size={16} /> Customer homepage</Link>
-          <p className="admin-eyebrow">AHA BAZAAR</p>
-          <h1>Admin panel sign in</h1>
-          <p className="admin-muted">Sign in to open the dashboard and management tools.</p>
-          <label>
-            Email
-            <input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
-          </label>
-          <label>
-            Password
-            <input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
-          </label>
-          {loginError && <p className="admin-form-error" role="alert">{loginError}</p>}
-          <button className="admin-primary-button" type="submit">Sign in</button>
+          <div className="admin-login-heading">
+            <img src="/images/Aha-Bazaar-white-1.webp" alt="" />
+            <p className="admin-eyebrow">AHA BAZAAR</p>
+            <h1>Admin panel sign in</h1>
+            <p className="admin-muted">Sign in to open the dashboard and management tools.</p>
+          </div>
+          <div className="admin-login-fields">
+            <label>
+              Email
+              <input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            </label>
+            <label>
+              Password
+              <span className="admin-password-field">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </span>
+            </label>
+            {loginError && <p className="admin-form-error" role="alert">{loginError}</p>}
+            <button className="admin-primary-button" type="submit">Sign in</button>
+          </div>
           <div className="admin-login-help">
             <strong>First time setting up admin?</strong>
             <span>
@@ -743,8 +802,14 @@ function AdminApp() {
               ? 'Dashboard'
               : tab === 'orders'
                 ? 'Order management'
+                : tab === 'delivery-partners'
+                  ? 'Delivery partner management'
                 : tab === 'customers'
                   ? 'Customer management'
+                  : tab === 'latest-arrivals'
+                    ? 'Latest Arrivals management'
+                  : tab === 'homepage-banners'
+                    ? 'Home Page Banners management'
                   : tab === 'inventory'
                     ? 'Inventory management'
                   : 'Catalog management'}
@@ -762,6 +827,7 @@ function AdminApp() {
           <button className={tab === 'products' ? 'is-active' : ''} type="button" onClick={() => changeTab('products')}>Products</button>
           <button className={tab === 'categories' ? 'is-active' : ''} type="button" onClick={() => changeTab('categories')}>Categories</button>
           <button className={tab === 'campaigns' ? 'is-active' : ''} type="button" onClick={() => changeTab('campaigns')}>Homepage campaigns</button>
+          <button className={tab === 'latest-arrivals' ? 'is-active' : ''} type="button" onClick={() => changeTab('latest-arrivals')}>Latest Arrivals</button>
         </nav>
       )}
 
@@ -772,12 +838,18 @@ function AdminApp() {
 
       {tab === 'dashboard' ? (
         <AdminDashboard />
+      ) : tab === 'homepage-banners' ? (
+        <HomepageBannerManager />
       ) : tab === 'campaigns' ? (
         <CampaignManager />
       ) : tab === 'orders' ? (
         <AdminOrders />
+      ) : tab === 'delivery-partners' ? (
+        <AdminDeliveryPartners />
       ) : tab === 'customers' ? (
         <AdminCustomers />
+      ) : tab === 'latest-arrivals' ? (
+        <LatestArrivalsManager />
       ) : tab === 'inventory' ? (
         <AdminInventory />
       ) : isEditing ? (

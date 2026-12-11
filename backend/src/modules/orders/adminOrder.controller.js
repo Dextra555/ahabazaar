@@ -1,6 +1,12 @@
 const { prisma } = require('../../config/database')
 const { mapOrder } = require('./order.controller')
 const { assertOrderStatusTransition } = require('./orderStatus')
+const {
+  releaseInventoryReservations,
+  restoreOrderItemsToCart,
+} = require('./order.controller')
+const { expireStripeCheckoutSession } = require('../payments/stripe.service')
+const { activeDeliveryStatuses } = require('../delivery/deliveryStatus')
 
 const orderStatuses = new Set([
   'PENDING',
@@ -17,6 +23,23 @@ function invalid(message, statusCode = 400) {
   error.statusCode = statusCode
   error.code = statusCode === 404 ? 'ORDER_NOT_FOUND' : 'INVALID_ORDER_UPDATE'
   return error
+}
+
+function mapAdminDeliveryAssignment(assignment) {
+  if (!assignment) return null
+  return {
+    id: assignment.id,
+    status: assignment.status,
+    assignedAt: assignment.assignedAt,
+    acceptedAt: assignment.acceptedAt,
+    pickedUpAt: assignment.pickedUpAt,
+    outForDeliveryAt: assignment.outForDeliveryAt,
+    deliveredAt: assignment.deliveredAt,
+    failureReason: assignment.failureReason,
+    earningsAmount: Number(assignment.earningsAmount.toString()),
+    deliveryPartner: assignment.deliveryPartner,
+    statusHistory: assignment.statusHistory,
+  }
 }
 
 async function listAdminOrders(req, res) {
@@ -84,6 +107,7 @@ async function listAdminOrders(req, res) {
         lastName: order.user.lastName,
         phone: order.user.phone,
       },
+      deliveryAssignment: mapAdminDeliveryAssignment(order.deliveryAssignment),
     })),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   })
@@ -105,6 +129,7 @@ async function getAdminOrder(req, res) {
       ...mapOrder(order),
       customer: order.user,
       trackingNumber: order.trackingNumber,
+      deliveryAssignment: mapAdminDeliveryAssignment(order.deliveryAssignment),
     },
   })
 }
@@ -133,15 +158,28 @@ async function updateAdminOrderStatus(req, res) {
   ) {
     throw invalid('trackingNumber must be a string no longer than 100 characters.')
   }
+  if (nextStatus === 'CANCELLED') {
+    const payment = await prisma.payment.findUnique({
+      where: {
+        orderId_provider: { orderId: req.params.id, provider: 'stripe' },
+      },
+    })
+    if (payment?.status === 'PENDING' && payment.providerReference) {
+      await expireStripeCheckoutSession(payment.providerReference)
+    }
+  }
   const result = await prisma.$transaction(async (transaction) => {
     const order = await transaction.order.findUnique({
       where: { id: req.params.id },
-      include: { items: true },
+      include: {
+        items: true,
+        payments: { select: { provider: true, status: true } },
+      },
     })
     if (!order) throw invalid('Order not found.', 404)
     assertOrderStatusTransition(order, nextStatus)
 
-    if (nextStatus === 'CANCELLED' || nextStatus === 'SHIPPED') {
+    if (nextStatus === 'SHIPPED') {
       for (const item of order.items) {
         if (!item.variantId) continue
         const inventory = await transaction.inventory.findUnique({
@@ -150,27 +188,22 @@ async function updateAdminOrderStatus(req, res) {
         })
         if (!inventory) continue
         if (
-          nextStatus === 'SHIPPED' &&
-          (inventory.stockOnHand < item.quantity ||
-            inventory.reservedQuantity < item.quantity)
+          inventory.stockOnHand < item.quantity ||
+          inventory.reservedQuantity < item.quantity
         ) {
           throw invalid('Inventory reservation could not be updated for this order.', 409)
         }
-        const where = {
-          variantId: item.variantId,
-          ...(nextStatus === 'SHIPPED'
-            ? { stockOnHand: { gte: item.quantity } }
-            : {}),
-          reservedQuantity: { gte: item.quantity },
-        }
-        const data =
-          nextStatus === 'SHIPPED'
-            ? {
-                stockOnHand: { decrement: item.quantity },
-                reservedQuantity: { decrement: item.quantity },
-              }
-            : { reservedQuantity: { decrement: item.quantity } }
-        const update = await transaction.inventory.updateMany({ where, data })
+        const update = await transaction.inventory.updateMany({
+          where: {
+            variantId: item.variantId,
+            stockOnHand: { gte: item.quantity },
+            reservedQuantity: { gte: item.quantity },
+          },
+          data: {
+            stockOnHand: { decrement: item.quantity },
+            reservedQuantity: { decrement: item.quantity },
+          },
+        })
         if (!update.count) {
           throw invalid('Inventory reservation could not be updated for this order.', 409)
         }
@@ -189,6 +222,18 @@ async function updateAdminOrderStatus(req, res) {
     if (changed.count !== 1) {
       throw invalid('Order status changed while this update was being saved. Reload and try again.', 409)
     }
+    if (nextStatus === 'CANCELLED') {
+      await releaseInventoryReservations(transaction, order.items)
+      await transaction.payment.updateMany({
+        where: {
+          orderId: order.id,
+          provider: { in: ['stripe', 'cash_on_delivery'] },
+          status: 'PENDING',
+        },
+        data: { status: 'FAILED' },
+      })
+      await restoreOrderItemsToCart(transaction, order.userId, order.items)
+    }
     await transaction.orderStatusHistory.create({
       data: {
         orderId: order.id,
@@ -197,6 +242,46 @@ async function updateAdminOrderStatus(req, res) {
         changedByUserId: req.admin.id,
       },
     })
+    if (['DELIVERED', 'CANCELLED'].includes(nextStatus)) {
+      const assignment = await transaction.deliveryAssignment.findUnique({
+        where: { orderId: order.id },
+      })
+      if (assignment && !['DELIVERED', 'CANCELLED'].includes(assignment.status)) {
+        const now = new Date()
+        const changedAssignment = await transaction.deliveryAssignment.updateMany({
+          where: { id: assignment.id, status: assignment.status },
+          data: {
+            status: nextStatus,
+            ...(nextStatus === 'DELIVERED' ? { deliveredAt: now } : {}),
+          },
+        })
+        if (changedAssignment.count !== 1) {
+          throw invalid('Delivery assignment changed while this update was being saved. Reload and try again.', 409)
+        }
+        await transaction.deliveryStatusHistory.create({
+          data: {
+            assignmentId: assignment.id,
+            orderId: order.id,
+            deliveryPartnerId: assignment.deliveryPartnerId,
+            changedByAdminId: req.admin.id,
+            fromStatus: assignment.status,
+            toStatus: nextStatus,
+            reason: nextStatus === 'CANCELLED' ? 'Order cancelled by administrator.' : 'Marked delivered by administrator.',
+          },
+        })
+        const remainingActive = await transaction.deliveryAssignment.count({
+          where: {
+            id: { not: assignment.id },
+            deliveryPartnerId: assignment.deliveryPartnerId,
+            status: { in: activeDeliveryStatuses },
+          },
+        })
+        await transaction.deliveryPartner.update({
+          where: { id: assignment.deliveryPartnerId },
+          data: { availabilityStatus: remainingActive ? 'BUSY' : 'AVAILABLE' },
+        })
+      }
+    }
     const updated = await transaction.order.findUnique({
       where: { id: order.id },
       include: orderInclude,
@@ -206,14 +291,77 @@ async function updateAdminOrderStatus(req, res) {
   return res.json({ data: mapOrder(result) })
 }
 
+async function recordCashOnDeliveryPayment(req, res) {
+  const result = await prisma.$transaction(async (transaction) => {
+    const payment = await transaction.payment.findUnique({
+      where: {
+        orderId_provider: {
+          orderId: req.params.id,
+          provider: 'cash_on_delivery',
+        },
+      },
+      include: { order: true },
+    })
+    if (!payment) throw invalid('Cash on delivery payment not found.', 404)
+    if (payment.status === 'CAPTURED' && payment.order.paymentStatus === 'CAPTURED') {
+      return transaction.order.findUnique({
+        where: { id: payment.orderId },
+        include: orderInclude,
+      })
+    }
+    if (payment.status !== 'PENDING' || payment.order.paymentStatus !== 'PENDING') {
+      throw invalid('This cash on delivery payment cannot be recorded.', 409)
+    }
+    if (!['SHIPPED', 'DELIVERED'].includes(payment.order.status)) {
+      throw invalid('Record cash after the order has been shipped or delivered.', 409)
+    }
+
+    const paymentUpdate = await transaction.payment.updateMany({
+      where: { id: payment.id, status: 'PENDING' },
+      data: { status: 'CAPTURED' },
+    })
+    const orderUpdate = await transaction.order.updateMany({
+      where: { id: payment.orderId, paymentStatus: 'PENDING' },
+      data: { paymentStatus: 'CAPTURED' },
+    })
+    if (paymentUpdate.count !== 1 || orderUpdate.count !== 1) {
+      throw invalid('Payment changed while it was being recorded. Reload and try again.', 409)
+    }
+    return transaction.order.findUnique({
+      where: { id: payment.orderId },
+      include: orderInclude,
+    })
+  })
+  return res.json({ data: mapOrder(result) })
+}
+
 const orderInclude = {
   items: { orderBy: { createdAt: 'asc' } },
+  payments: { select: { provider: true, status: true } },
   statusHistory: { orderBy: { createdAt: 'asc' } },
+  deliveryAssignment: {
+    include: {
+      deliveryPartner: {
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          vehicleType: true,
+          availabilityStatus: true,
+        },
+      },
+      statusHistory: {
+        orderBy: { createdAt: 'asc' },
+        select: { fromStatus: true, toStatus: true, reason: true, createdAt: true },
+      },
+    },
+  },
 }
 
 module.exports = {
   getAdminOrder,
   listAdminOrders,
   parseDateFilter,
+  recordCashOnDeliveryPayment,
   updateAdminOrderStatus,
 }

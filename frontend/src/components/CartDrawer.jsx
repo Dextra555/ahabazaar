@@ -1,12 +1,15 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Heart, Minus, Plus, ShoppingBasket, Trash2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../store.jsx'
+import { useCustomerSession } from '../context/CustomerSessionContext.jsx'
+import { apiRequest, resolveMediaUrl } from '../services/api.js'
 
 const fmt = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
 const freeDeliveryThreshold = 50
 
 export default function CartDrawer() {
+  const { customer, wishlistItems, refreshCartCount, toggleServerWishlist } = useCustomerSession()
   const {
     cart,
     cartTotal,
@@ -18,6 +21,72 @@ export default function CartDrawer() {
     toggleWishlist,
   } = useStore()
   const panelRef = useRef(null)
+  const [serverCart, setServerCart] = useState(null)
+  const [drawerError, setDrawerError] = useState('')
+
+  useEffect(() => {
+    if (!cartOpen || !customer) {
+      setServerCart(null)
+      setDrawerError('')
+      return undefined
+    }
+
+    let active = true
+    apiRequest('/cart')
+      .then(({ data }) => {
+        if (active) {
+          setServerCart(data)
+          setDrawerError('')
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setServerCart({ items: [], total: 0, hasUnavailableItems: false })
+          setDrawerError(error instanceof Error ? error.message : 'Your basket could not be refreshed.')
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [cartOpen, customer])
+
+  const displayCart = customer
+    ? (serverCart?.items || []).map((item) => ({
+        id: item.variantId,
+        productId: item.productId,
+        variantId: item.variantId,
+        productSlug: item.productSlug,
+        name: item.productName,
+        variantName: item.variantName,
+        price: item.price,
+        imageUrl: item.imageUrl,
+        quantity: item.quantity,
+      }))
+    : cart
+  const displayTotal = customer
+    ? displayCart.reduce((sum, item) => sum + (item.price || 0) * item.quantity, 0)
+    : cartTotal
+
+  async function updateServerQuantity(item, quantity) {
+    setDrawerError('')
+    try {
+      if (quantity <= 0) {
+        await apiRequest(`/cart/items/${encodeURIComponent(item.variantId)}`, {
+          method: 'DELETE',
+        })
+      } else {
+        await apiRequest(`/cart/items/${encodeURIComponent(item.variantId)}`, {
+          method: 'PUT',
+          body: { quantity },
+        })
+      }
+      await refreshCartCount()
+      const { data } = await apiRequest('/cart')
+      setServerCart(data)
+    } catch (error) {
+      setDrawerError(error instanceof Error ? error.message : 'Your basket could not be updated.')
+    }
+  }
 
   useEffect(() => {
     if (!cartOpen) return
@@ -62,7 +131,10 @@ export default function CartDrawer() {
         </div>
 
         <div className="drawer-body">
-          {cart.length === 0 ? (
+          {drawerError && (
+            <p className="drawer-error" role="alert">{drawerError}</p>
+          )}
+          {displayCart.length === 0 ? (
             <div className="drawer-empty">
               <ShoppingBasket size={48} strokeWidth={1.2} aria-hidden="true" />
               <p>Your basket is empty</p>
@@ -76,8 +148,10 @@ export default function CartDrawer() {
             </div>
           ) : (
             <ul className="cart-list">
-              {cart.map((item) => {
-                const isSaved = isWishlisted(item.productId || item.id)
+              {displayCart.map((item) => {
+                const isSaved =
+                  wishlistItems.some((savedItem) => savedItem.productId === (item.productId || item.id)) ||
+                  isWishlisted(item.productId || item.id)
                 return (
                   <li className="cart-item" key={item.id}>
                     <Link
@@ -86,7 +160,7 @@ export default function CartDrawer() {
                       onClick={() => setCartOpen(false)}
                     >
                       {item.imageUrl ? (
-                        <img src={item.imageUrl} alt={item.name} loading="lazy" />
+                        <img src={resolveMediaUrl(item.imageUrl)} alt={item.name} loading="lazy" />
                       ) : (
                         <ShoppingBasket size={22} aria-hidden="true" />
                       )}
@@ -106,7 +180,9 @@ export default function CartDrawer() {
                         <button
                           type="button"
                           aria-label="Decrease quantity"
-                          onClick={() => setQuantity(item.id, item.quantity - 1)}
+                          onClick={() => customer
+                            ? updateServerQuantity(item, item.quantity - 1)
+                            : setQuantity(item.id, item.quantity - 1)}
                         >
                           <Minus size={12} />
                         </button>
@@ -114,7 +190,9 @@ export default function CartDrawer() {
                         <button
                           type="button"
                           aria-label="Increase quantity"
-                          onClick={() => setQuantity(item.id, item.quantity + 1)}
+                          onClick={() => customer
+                            ? updateServerQuantity(item, item.quantity + 1)
+                            : setQuantity(item.id, item.quantity + 1)}
                         >
                           <Plus size={12} />
                         </button>
@@ -128,7 +206,17 @@ export default function CartDrawer() {
                             : `Save ${item.name} for later`
                         }
                         aria-pressed={isSaved}
-                        onClick={() => toggleWishlist({ ...item, id: item.productId || item.id })}
+                        onClick={async () => {
+                          if (!customer) {
+                            toggleWishlist({ ...item, id: item.productId || item.id })
+                            return
+                          }
+                          try {
+                            await toggleServerWishlist(item.variantId)
+                          } catch (error) {
+                            setDrawerError(error.message)
+                          }
+                        }}
                       >
                         <Heart size={14} fill={isSaved ? 'currentColor' : 'none'} />
                         {isSaved ? 'Saved' : 'Save for later'}
@@ -138,7 +226,9 @@ export default function CartDrawer() {
                       className="cart-remove"
                       type="button"
                       aria-label={`Remove ${item.name}`}
-                      onClick={() => removeFromCart(item.id)}
+                      onClick={() => customer
+                        ? updateServerQuantity(item, 0)
+                        : removeFromCart(item.id)}
                     >
                       <Trash2 size={15} />
                     </button>
@@ -149,16 +239,16 @@ export default function CartDrawer() {
           )}
         </div>
 
-        {cart.length > 0 && (
+        {displayCart.length > 0 && (
           <div className="drawer-footer">
             <div className="drawer-total">
               <span>Subtotal</span>
-              <strong>{fmt.format(cartTotal)}</strong>
+              <strong>{fmt.format(displayTotal)}</strong>
             </div>
             <p className="drawer-free-delivery" role="status">
-              {cartTotal >= freeDeliveryThreshold
+              {displayTotal >= freeDeliveryThreshold
                 ? 'Your basket qualifies for free UK delivery.'
-                : `You’re ${fmt.format(freeDeliveryThreshold - cartTotal)} away from free UK delivery.`}
+                : `You’re ${fmt.format(freeDeliveryThreshold - displayTotal)} away from free UK delivery.`}
             </p>
             <div
               className="drawer-free-bar"
@@ -166,11 +256,11 @@ export default function CartDrawer() {
               aria-label="Free delivery progress"
               aria-valuemin={0}
               aria-valuemax={freeDeliveryThreshold}
-              aria-valuenow={Math.min(cartTotal, freeDeliveryThreshold)}
+              aria-valuenow={Math.min(displayTotal, freeDeliveryThreshold)}
             >
               <div
                 className="drawer-free-fill"
-                style={{ width: `${Math.min((cartTotal / freeDeliveryThreshold) * 100, 100)}%` }}
+                style={{ width: `${Math.min((displayTotal / freeDeliveryThreshold) * 100, 100)}%` }}
               />
             </div>
             <Link

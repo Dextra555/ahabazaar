@@ -140,6 +140,64 @@
   overflow-wrap: anywhere;
 }
 
+.admin-delivery-assignment {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #dce7dc;
+  border-radius: 7px;
+  background: #f7faf6;
+}
+
+.admin-delivery-assignment h3 {
+  margin: 0 0 5px;
+  font-size: 15px;
+}
+
+.admin-delivery-assignment p {
+  margin: 4px 0 0;
+  color: #626a62;
+  font-size: 12px;
+}
+
+.admin-delivery-assignment-form {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(150px, 220px) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.admin-delivery-assignment-form label {
+  display: grid;
+  gap: 6px;
+  color: #596159;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-delivery-assignment-form input,
+.admin-delivery-assignment-form select {
+  width: 100%;
+  min-height: 39px;
+  padding: 8px 10px;
+  border: 1px solid #dcded7;
+  border-radius: 5px;
+  background: #fff;
+  color: #252a25;
+  font: inherit;
+}
+
+.admin-delivery-assignment-form .admin-primary-button {
+  min-height: 39px;
+  white-space: nowrap;
+}
+
+.admin-delivery-complete {
+  color: #24713c !important;
+  font-weight: 700;
+}
+
 .admin-order-items > div,
 .admin-order-totals p {
   display: flex;
@@ -227,7 +285,8 @@
 @media (max-width: 620px) {
   .admin-orders-filters,
   .admin-order-detail-grid,
-  .admin-order-status-update {
+  .admin-order-status-update,
+  .admin-delivery-assignment-form {
     grid-template-columns: 1fr;
   }
 

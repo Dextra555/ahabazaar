@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { apiGet } from '../services/api.js'
 
-function useApiResource(path) {
+function useApiResource(path, { cache } = {}) {
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState({
     data: [],
@@ -17,7 +17,7 @@ function useApiResource(path) {
       setState({ data: [], pagination: null, loading: true, error: null })
 
       try {
-        const result = await apiGet(path, { signal: controller.signal })
+        const result = await apiGet(path, { signal: controller.signal, cache })
         if (!Array.isArray(result.data)) {
           throw new Error('The server returned an invalid catalog response.')
         }
@@ -45,7 +45,7 @@ function useApiResource(path) {
 
     loadResource()
     return () => controller.abort()
-  }, [path, attempt])
+  }, [path, attempt, cache])
 
   return {
     ...state,

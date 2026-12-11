@@ -17,15 +17,22 @@ import BackToTop from './components/BackToTop.jsx'
 import CategoryCard from './components/CategoryCard.jsx'
 import Footer from './components/Footer.jsx'
 import FestivalCampaignPopup from './components/FestivalCampaignPopup.jsx'
+import AhaWelcomePopup from './components/AhaWelcomePopup.jsx'
 import Header from './components/Header.jsx'
 import Navigation from './components/Navigation.jsx'
 import PromoCarousel from './components/PromoCarousel.jsx'
+import HomeBannerCarousel from './components/HomeBannerCarousel.jsx'
 import ProductCard from './components/ProductCard.jsx'
 import ScrollProgress from './components/ScrollProgress.jsx'
 import useApiResource from './hooks/useApiResource.js'
-import { apiGet } from './services/api.js'
+import { apiGet, apiRequest } from './services/api.js'
 import getCategoryArtwork from './utils/categoryArtwork.js'
+import {
+  latestArrivalsStorageKey,
+  readLatestArrivalsSettings,
+} from './utils/latestArrivals.js'
 import { useStore } from './store.jsx'
+import { useCustomerSession } from './context/CustomerSessionContext.jsx'
 import './App.css'
 import './premium.css'
 
@@ -40,8 +47,11 @@ function ProductSection({
   tone,
   viewAllHref,
   limit = 4,
+  managedSettings,
 }) {
-  const params = new URLSearchParams({ limit: String(limit) })
+  const params = new URLSearchParams({
+    limit: String(managedSettings?.managed ? 100 : limit),
+  })
   const categorySlug = selectedCategory?.slug || defaultCategory
   if (search) params.set('search', search)
   if (categorySlug) params.set('category', categorySlug)
@@ -49,6 +59,12 @@ function ProductSection({
   const { data: products, loading, error, retry } = useApiResource(
     `${endpoint}${separator}${params.toString()}`,
   )
+  const sectionProducts = managedSettings?.managed
+    ? managedSettings.products
+      .filter((item) => item.enabled)
+      .map((item) => products.find((product) => product.id === item.productId))
+      .filter(Boolean)
+    : products
 
   return (
     <section className={`product-section ${tone || ''}`} id={id}>
@@ -80,15 +96,18 @@ function ProductSection({
           <p>We couldn't load {title.toLowerCase()}: {error}</p>
           <button type="button" onClick={retry}>Try again</button>
         </div>
-      ) : products.length > 0 ? (
+      ) : sectionProducts.length > 0 ? (
         <div className="product-grid">
-          {products.slice(0, limit).map((product) => (
+          {sectionProducts.slice(0, limit).map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
       ) : (
         <p className="catalog-empty">
-          {endpoint === '/products/best-selling'
+          {managedSettings?.managed &&
+          !managedSettings.products.some((item) => item.enabled)
+            ? 'No products are selected for this collection yet.'
+            : endpoint === '/products/best-selling'
             ? 'Public best-selling rankings are not available in this catalog.'
             : search || selectedCategory
             ? 'No products match the selected search or category.'
@@ -265,12 +284,25 @@ function RecommendationsSection({ product }) {
 function NewsletterSection() {
   const [email, setEmail] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    if (!email.trim()) return
-    setSubmitted(true)
-    setEmail('')
+    setSubmitting(true)
+    setError('')
+    try {
+      await apiRequest('/newsletter', {
+        method: 'POST',
+        body: { email },
+      })
+      setSubmitted(true)
+      setEmail('')
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -282,28 +314,32 @@ function NewsletterSection() {
           </span>
           <div>
             <h2>Get the best deals first</h2>
-            <p>New arrivals, exclusive offers and seasonal picks — straight to your inbox.</p>
+            <p>Join our list for updates on new arrivals, exclusive offers and seasonal picks.</p>
           </div>
         </div>
         {submitted ? (
-          <p className="newsletter-thanks">🎉 Thank you! You're on the list.</p>
+          <p className="newsletter-thanks" role="status">Thank you! You're on the list.</p>
         ) : (
-          <form className="newsletter-form" onSubmit={handleSubmit}>
-            <label className="visually-hidden" htmlFor="newsletter-email">
-              Email address
-            </label>
-            <input
-              id="newsletter-email"
-              type="email"
-              placeholder="Your email address"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-            <button type="submit">
-              Subscribe <ArrowRight size={15} aria-hidden="true" />
-            </button>
-          </form>
+          <div className="newsletter-form-wrap">
+            <form className="newsletter-form" onSubmit={handleSubmit}>
+              <label className="visually-hidden" htmlFor="newsletter-email">
+                Email address
+              </label>
+              <input
+                id="newsletter-email"
+                type="email"
+                placeholder="Your email address"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+                maxLength={191}
+              />
+              <button type="submit" disabled={submitting}>
+                {submitting ? 'Subscribing…' : <>Subscribe <ArrowRight size={15} aria-hidden="true" /></>}
+              </button>
+            </form>
+            {error && <p className="newsletter-error" role="alert">{error}</p>}
+          </div>
         )}
       </div>
     </section>
@@ -338,16 +374,24 @@ function RecentlyViewedSection() {
 
 function WishlistSection() {
   const { wishlist } = useStore()
+  const { customer, wishlistItems } = useCustomerSession()
+  const savedItems = customer
+    ? wishlistItems.map((item) => ({
+        id: item.variantId,
+        name: item.productName,
+        imageUrl: item.imageUrl,
+      }))
+    : wishlist
 
-  if (wishlist.length === 0) return null
+  if (savedItems.length === 0) return null
 
   return (
     <div id="wishlist-drawer-slot" className="wishlist-banner">
       <p className="wishlist-label">
-        ❤️ Your wishlist — {wishlist.length} saved {wishlist.length === 1 ? 'item' : 'items'}
+        ❤️ Your wishlist — {savedItems.length} saved {savedItems.length === 1 ? 'item' : 'items'}
       </p>
       <div className="wishlist-chips">
-        {wishlist.map((item) => (
+        {savedItems.map((item) => (
           <span className="wishlist-chip" key={item.id}>
             {item.imageUrl && <img src={item.imageUrl} alt="" loading="lazy" />}
             {item.name}
@@ -369,8 +413,19 @@ function AppInner() {
   const [campaignClock, setCampaignClock] = useState(() => Date.now())
   const [searchCategorySelection, setSearchCategorySelection] = useState('')
   const [searchCategorySlug, setSearchCategorySlug] = useState('')
+  const [latestArrivals, setLatestArrivals] = useState(readLatestArrivalsSettings)
   const { recentlyViewed } = useStore()
   const campaign = campaigns[0] || null
+  const {
+    data: homepageBanners,
+    loading: homepageBannersLoading,
+  } = useApiResource('/homepage-banners/active', { cache: 'no-store' })
+  const bannerSlides = homepageBanners.map((banner) => ({
+    src: banner.imageUrl,
+    mobileSrc: banner.mobileImageUrl,
+    alt: banner.altText || banner.name,
+    href: banner.linkUrl || '/products',
+  }))
   const christmasCampaign = Boolean(
     campaign && (
       campaign.themeKey?.toLowerCase() === 'christmas' ||
@@ -406,6 +461,23 @@ function AppInner() {
       ? visibleCategories
       : visibleCategories.slice(0, 12)
   const christmasCategory = categories.find((category) => category.slug === 'christmas')
+
+  useEffect(() => {
+    function refreshLatestArrivals() {
+      setLatestArrivals(readLatestArrivalsSettings())
+    }
+
+    function handleStorageChange(event) {
+      if (event.key === latestArrivalsStorageKey) refreshLatestArrivals()
+    }
+
+    window.addEventListener('storage', handleStorageChange)
+    window.addEventListener('aha-latest-arrivals-change', refreshLatestArrivals)
+    return () => {
+      window.removeEventListener('storage', handleStorageChange)
+      window.removeEventListener('aha-latest-arrivals-change', refreshLatestArrivals)
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -526,7 +598,18 @@ function AppInner() {
           )}
 
           <section aria-label="Seasonal promotion" className="hero-section">
-            {campaign ? (
+            {homepageBannersLoading ? (
+              <div
+                className="promo-section home-banner-loading"
+                role="status"
+                aria-label="Loading homepage banners"
+              />
+            ) : bannerSlides.length ? (
+              <>
+                <h1 className="visually-hidden">Featured offers from Aha Bazaar</h1>
+                <HomeBannerCarousel banners={bannerSlides} />
+              </>
+            ) : campaign ? (
               <div
                 key={campaign.id}
                 className={`premium-hero${campaign.animationEnabled ? ' has-campaign-motion' : ''}`}
@@ -590,7 +673,10 @@ function AppInner() {
                 )}
               </div>
             ) : (
-              <h1 className="visually-hidden">Fresh picks, everyday essentials</h1>
+              <>
+                <h1 className="visually-hidden">Fresh picks, everyday essentials</h1>
+                <HomeBannerCarousel />
+              </>
             )}
           </section>
           {campaignError && (
@@ -870,10 +956,13 @@ function AppInner() {
 
           <ProductSection
             id="latest-arrivals"
-            title="The new collection"
-            description="Recently arrived pantry pieces and seasonal discoveries."
+            title={latestArrivals.title}
+            description={latestArrivals.subtitle}
             endpoint="/products/new-arrivals"
             selectedCategory={selectedCategory}
+            viewAllHref="/products/new-arrivals"
+            limit={latestArrivals.productLimit}
+            managedSettings={latestArrivals}
           />
 
           <RecentlyViewedSection />
@@ -900,6 +989,7 @@ function AppInner() {
       <Footer />
       <BackToTop />
       <FestivalCampaignPopup campaign={campaign} />
+      <AhaWelcomePopup suppress={Boolean(campaign?.popupEnabled)} />
     </>
   )
 }
