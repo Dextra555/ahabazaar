@@ -1,0 +1,1575 @@
+REGISTER
+
+POST http://localhost:3000/api/auth/register
+{
+    "data": {
+        "id": "cmxjyes3m0001tiwcxb4zn9u2",
+        "email": "vanathi@gmail.com",
+        "firstName": "vanathi",
+        "lastName": "v",
+        "phone": "9012345678",
+        "avatarUrl": null,
+        "createdAt": "2026-12-12T05:08:01.091Z"
+    }
+}
+------------------------------------------------------------------
+LOGIN
+
+POST http://localhost:3000/api/auth/login
+{
+    "data": {
+        "id": "cmxjyes3m0001tiwcxb4zn9u2",
+        "email": "vanathi@gmail.com",
+        "firstName": "vanathi",
+        "lastName": "v",
+        "phone": "9012345678",
+        "avatarUrl": null,
+        "createdAt": "2026-12-12T05:08:01.091Z"
+    }
+}
+------------------------------------------------------------------------
+
+PRODUCTS
+
+GET http://localhost:3000/api/products
+
+{
+    "data": [
+        {
+            "id": "cmxd5vkif0000tiv4868ko863",
+            "name": "food",
+            "slug": "food",
+            "description": "test",
+            "brand": "food",
+            "status": "ACTIVE",
+            "isFeatured": false,
+            "publicPopularityRank": null,
+            "createdAt": "2026-12-07T11:02:38.485Z",
+            "updatedAt": "2026-12-07T11:02:38.485Z",
+            "imageUrl": "/api/uploads/catalog/a5942579-7f93-434a-81f1-d4efafbb782d.jpg",
+            "images": [
+                {
+                    "id": "cmxd5vkj40001tiv4lh72mgry",
+                    "url": "/api/uploads/catalog/a5942579-7f93-434a-81f1-d4efafbb782d.jpg",
+                    "altText": null,
+                    "sortOrder": 0,
+                    "isPrimary": true
+                }
+            ],
+            "categories": [
+                {
+                    "id": "cmx8ihwql0000tibotqsvswur",
+                    "name": "Aroma Therapy",
+                    "slug": "aroma-therapy",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwrm0006tibo5yz9r4hy",
+                    "name": "Baby & Kids",
+                    "slug": "baby-and-kids",
+                    "imageUrl": null
+                }
+            ],
+            "variants": [
+                {
+                    "id": "cmxd5vkj60003tiv441n1nyri",
+                    "name": "test",
+                    "sku": "2",
+                    "price": 200,
+                    "compareAtPrice": 400,
+                    "weightGrams": 9,
+                    "attributes": null,
+                    "stockOnHand": 5,
+                    "reservedQuantity": 0,
+                    "availableQuantity": 5,
+                    "isInStock": true,
+                    "isOnSale": true,
+                    "images": []
+                }
+            ],
+            "price": 200,
+            "priceRange": {
+                "min": 200,
+                "max": 200
+            },
+            "salePrice": 200,
+            "compareAtPrice": 400,
+            "isOnSale": true,
+            "stockQuantity": 5,
+            "availableQuantity": 5,
+            "isInStock": true
+        },
+        {
+            "id": "cmx8nl4pe0000tigwwkzfh0kl",
+            "name": "test",
+            "slug": "test",
+            "description": "testing the description",
+            "brand": "testing",
+            "status": "ACTIVE",
+            "isFeatured": false,
+            "publicPopularityRank": null,
+            "createdAt": "2026-12-04T07:19:33.648Z",
+            "updatedAt": "2026-12-04T07:46:56.815Z",
+            "imageUrl": "/uploads/catalog/f2154b84-52e5-4194-9aee-e66e9caa8dd7.png",
+            "images": [
+                {
+                    "id": "cmx8okclh0000ti94ho12z5zv",
+                    "url": "/uploads/catalog/f2154b84-52e5-4194-9aee-e66e9caa8dd7.png",
+                    "altText": null,
+                    "sortOrder": 0,
+                    "isPrimary": true
+                }
+            ],
+            "categories": [
+                {
+                    "id": "cmx8ihwql0000tibotqsvswur",
+                    "name": "Aroma Therapy",
+                    "slug": "aroma-therapy",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwrb0003tibo73tlrif8",
+                    "name": "Ayurvedic Powders",
+                    "slug": "ayurvedic-powders",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwrm0006tibo5yz9r4hy",
+                    "name": "Baby & Kids",
+                    "slug": "baby-and-kids",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwrw0009tibooh1ve5dn",
+                    "name": "Balms & Pain Relief",
+                    "slug": "balms-and-pain-relief",
+                    "imageUrl": null
+                }
+            ],
+            "variants": [
+                {
+                    "id": "cmx8nl4q60003tigwklzr7q8n",
+                    "name": "test",
+                    "sku": "test",
+                    "price": 6,
+                    "compareAtPrice": null,
+                    "weightGrams": null,
+                    "attributes": null,
+                    "stockOnHand": null,
+                    "reservedQuantity": null,
+                    "availableQuantity": null,
+                    "isInStock": null,
+                    "isOnSale": false,
+                    "images": []
+                }
+            ],
+            "price": 6,
+            "priceRange": {
+                "min": 6,
+                "max": 6
+            },
+            "salePrice": null,
+            "compareAtPrice": null,
+            "isOnSale": false,
+            "stockQuantity": null,
+            "availableQuantity": null,
+            "isInStock": null
+        },
+        {
+            "id": "cmx8in8rc0iyqtiboihnt4qsy",
+            "name": "Celebrations Milk Chocolate Box (300g) (Christmas Gifting)",
+            "slug": "celebrations-milk-chocolate-box-300g-christmas-gifting",
+            "description": null,
+            "brand": "Aha Bazaar",
+            "status": "ACTIVE",
+            "isFeatured": false,
+            "publicPopularityRank": 2714,
+            "createdAt": "2026-12-04T05:01:14.136Z",
+            "updatedAt": "2026-12-04T05:01:14.136Z",
+            "imageUrl": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Celebrations-chocolate-Greeting-card.webp",
+            "images": [
+                {
+                    "id": "cmx8in8rd0iyttibo6l66w0vc",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Celebrations-chocolate-Greeting-card.webp",
+                    "altText": "Celebrations chocolate, Greeting card",
+                    "sortOrder": 0,
+                    "isPrimary": true
+                }
+            ],
+            "categories": [
+                {
+                    "id": "cmx8ihwt3000ntibohxtspve6",
+                    "name": "Christmas",
+                    "slug": "christmas",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwve001atiboael2antv",
+                    "name": "Festive Special",
+                    "slug": "festive-special",
+                    "imageUrl": null
+                }
+            ],
+            "variants": [
+                {
+                    "id": "cmx8in8rc0iyrtibo5pd3dhxs",
+                    "name": "Standard",
+                    "sku": "ABCOM00098-1",
+                    "price": 7.49,
+                    "compareAtPrice": null,
+                    "weightGrams": null,
+                    "attributes": {
+                        "sourceType": "simple",
+                        "publicPriceRange": null,
+                        "publicPopularityRank": 2714
+                    },
+                    "stockOnHand": 5,
+                    "reservedQuantity": 1,
+                    "availableQuantity": 4,
+                    "isInStock": true,
+                    "isOnSale": false,
+                    "images": []
+                }
+            ],
+            "price": 7.49,
+            "priceRange": {
+                "min": 7.49,
+                "max": 7.49
+            },
+            "salePrice": null,
+            "compareAtPrice": null,
+            "isOnSale": false,
+            "stockQuantity": 5,
+            "availableQuantity": 4,
+            "isInStock": true
+        },
+        {
+            "id": "cmx8in8ra0iybtibo9lqfi46p",
+            "name": "Haldiram Sweet Delight – 300g (Christmas Gifting)",
+            "slug": "haldiram-sweet-delight-300g-christmas-gifting",
+            "description": null,
+            "brand": "Haldiram's",
+            "status": "ACTIVE",
+            "isFeatured": false,
+            "publicPopularityRank": 2715,
+            "createdAt": "2026-12-04T05:01:14.134Z",
+            "updatedAt": "2026-12-04T05:01:14.134Z",
+            "imageUrl": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Haldiram-sweet-delight-Greeting-card-.webp",
+            "images": [
+                {
+                    "id": "cmx8in8rb0iyltibobuo0t735",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Haldiram-sweet-delight-Greeting-card-.webp",
+                    "altText": "Haldiram sweet delight, Greeting card",
+                    "sortOrder": 0,
+                    "isPrimary": true
+                }
+            ],
+            "categories": [
+                {
+                    "id": "cmx8ihwt3000ntibohxtspve6",
+                    "name": "Christmas",
+                    "slug": "christmas",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwve001atiboael2antv",
+                    "name": "Festive Special",
+                    "slug": "festive-special",
+                    "imageUrl": null
+                }
+            ],
+            "variants": [
+                {
+                    "id": "cmx8in8ra0iyftibonig4d7fw",
+                    "name": "Standard",
+                    "sku": "ABLOC01555-1",
+                    "price": 9.99,
+                    "compareAtPrice": null,
+                    "weightGrams": null,
+                    "attributes": {
+                        "sourceType": "simple",
+                        "publicPriceRange": null,
+                        "publicPopularityRank": 2715
+                    },
+                    "stockOnHand": 13,
+                    "reservedQuantity": 0,
+                    "availableQuantity": 13,
+                    "isInStock": true,
+                    "isOnSale": false,
+                    "images": []
+                }
+            ],
+            "price": 9.99,
+            "priceRange": {
+                "min": 9.99,
+                "max": 9.99
+            },
+            "salePrice": null,
+            "compareAtPrice": null,
+            "isOnSale": false,
+            "stockQuantity": 13,
+            "availableQuantity": 13,
+            "isInStock": true
+        },
+        {
+            "id": "cmx8in8ra0iyctibodqmqxven",
+            "name": "Maliban Biscuit Assorted Tin – 500g (Christmas Gifting)",
+            "slug": "maliban-biscuit-assorted-tin-500g-christmas-gifting",
+            "description": null,
+            "brand": "Maliban",
+            "status": "ACTIVE",
+            "isFeatured": false,
+            "publicPopularityRank": 2716,
+            "createdAt": "2026-12-04T05:01:14.134Z",
+            "updatedAt": "2026-12-04T05:01:14.134Z",
+            "imageUrl": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Malibon-assorted-biscuits-Greeting-card.webp",
+            "images": [
+                {
+                    "id": "cmx8in8rb0iyotibopkvdrmxr",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Malibon-assorted-biscuits-Greeting-card.webp",
+                    "altText": "Malibon assorted biscuits, Greeting card",
+                    "sortOrder": 0,
+                    "isPrimary": true
+                },
+                {
+                    "id": "cmx8in8rb0iyptibodndc7u8t",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Maliban-Biscuit-Assorted-Tin-%E2%80%93-500g.webp",
+                    "altText": "Maliban Biscuit Assorted Tin – 500g",
+                    "sortOrder": 1,
+                    "isPrimary": false
+                }
+            ],
+            "categories": [
+                {
+                    "id": "cmx8ihwt3000ntibohxtspve6",
+                    "name": "Christmas",
+                    "slug": "christmas",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwve001atiboael2antv",
+                    "name": "Festive Special",
+                    "slug": "festive-special",
+                    "imageUrl": null
+                }
+            ],
+            "variants": [
+                {
+                    "id": "cmx8in8ra0iyetibo0n9nxbv2",
+                    "name": "Standard",
+                    "sku": "ABLOC01585-1",
+                    "price": 9.99,
+                    "compareAtPrice": null,
+                    "weightGrams": null,
+                    "attributes": {
+                        "sourceType": "simple",
+                        "publicPriceRange": null,
+                        "publicPopularityRank": 2716
+                    },
+                    "stockOnHand": 1,
+                    "reservedQuantity": 0,
+                    "availableQuantity": 1,
+                    "isInStock": true,
+                    "isOnSale": false,
+                    "images": []
+                }
+            ],
+            "price": 9.99,
+            "priceRange": {
+                "min": 9.99,
+                "max": 9.99
+            },
+            "salePrice": null,
+            "compareAtPrice": null,
+            "isOnSale": false,
+            "stockQuantity": 1,
+            "availableQuantity": 1,
+            "isInStock": true
+        },
+        {
+            "id": "cmx8in8ra0iydtiboj1k2fqed",
+            "name": "Jaimin Celebrations Pack – 400g (Christmas Gifting)",
+            "slug": "jaimin-celebrations-pack-400g-christmas-gifting",
+            "description": null,
+            "brand": "Jaimin",
+            "status": "ACTIVE",
+            "isFeatured": false,
+            "publicPopularityRank": 2717,
+            "createdAt": "2026-12-04T05:01:14.134Z",
+            "updatedAt": "2026-12-04T05:01:14.134Z",
+            "imageUrl": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Jaimin-celebrations-pack-Greeting-card.webp",
+            "images": [
+                {
+                    "id": "cmx8in8rb0iyktiboi5e4fo16",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Jaimin-celebrations-pack-Greeting-card.webp",
+                    "altText": "Jaimin celebrations pack, Greeting card",
+                    "sortOrder": 0,
+                    "isPrimary": true
+                },
+                {
+                    "id": "cmx8in8rb0iymtibo7omv6i7l",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/10/Jaimin-Celebrations-Pack-400g_1.webp",
+                    "altText": null,
+                    "sortOrder": 1,
+                    "isPrimary": false
+                },
+                {
+                    "id": "cmx8in8rb0iyntiboc49n9snr",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/10/Jaimin-Celebrations-Pack-400g_2.webp",
+                    "altText": null,
+                    "sortOrder": 2,
+                    "isPrimary": false
+                }
+            ],
+            "categories": [
+                {
+                    "id": "cmx8ihwt3000ntibohxtspve6",
+                    "name": "Christmas",
+                    "slug": "christmas",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwve001atiboael2antv",
+                    "name": "Festive Special",
+                    "slug": "festive-special",
+                    "imageUrl": null
+                }
+            ],
+            "variants": [
+                {
+                    "id": "cmx8in8ra0iygtibocgch08e3",
+                    "name": "Standard",
+                    "sku": "ABLOC01538-1",
+                    "price": 9.99,
+                    "compareAtPrice": null,
+                    "weightGrams": null,
+                    "attributes": {
+                        "sourceType": "simple",
+                        "publicPriceRange": null,
+                        "publicPopularityRank": 2717
+                    },
+                    "stockOnHand": 1,
+                    "reservedQuantity": 0,
+                    "availableQuantity": 1,
+                    "isInStock": true,
+                    "isOnSale": false,
+                    "images": []
+                }
+            ],
+            "price": 9.99,
+            "priceRange": {
+                "min": 9.99,
+                "max": 9.99
+            },
+            "salePrice": null,
+            "compareAtPrice": null,
+            "isOnSale": false,
+            "stockQuantity": 1,
+            "availableQuantity": 1,
+            "isInStock": true
+        },
+        {
+            "id": "cmx8in8qv0iy3tiboxpah6j0m",
+            "name": "Aha Crunch & Munch Christmas Hamper",
+            "slug": "aha-crunch-munch-christmas-hamper",
+            "description": null,
+            "brand": "Aha Bazaar",
+            "status": "ACTIVE",
+            "isFeatured": false,
+            "publicPopularityRank": 2720,
+            "createdAt": "2026-12-04T05:01:14.110Z",
+            "updatedAt": "2026-12-04T05:01:14.110Z",
+            "imageUrl": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Karachi-Fruit-Biscuit-Jaimin-Bombay-mix-Card.webp",
+            "images": [
+                {
+                    "id": "cmx8in8qw0iy6tibo13nlqd0s",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Karachi-Fruit-Biscuit-Jaimin-Bombay-mix-Card.webp",
+                    "altText": "Karachi-Fruit-Biscuit-Jaimin-Bombay-mix-Card",
+                    "sortOrder": 0,
+                    "isPrimary": true
+                }
+            ],
+            "categories": [
+                {
+                    "id": "cmx8ihwt3000ntibohxtspve6",
+                    "name": "Christmas",
+                    "slug": "christmas",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwve001atiboael2antv",
+                    "name": "Festive Special",
+                    "slug": "festive-special",
+                    "imageUrl": null
+                }
+            ],
+            "variants": [
+                {
+                    "id": "cmx8in8qw0iy4tiboq61ct0uu",
+                    "name": "Standard",
+                    "sku": "ABLOC01591",
+                    "price": 9.99,
+                    "compareAtPrice": null,
+                    "weightGrams": null,
+                    "attributes": {
+                        "sourceType": "simple",
+                        "publicPriceRange": null,
+                        "publicPopularityRank": 2720
+                    },
+                    "stockOnHand": 9,
+                    "reservedQuantity": 0,
+                    "availableQuantity": 9,
+                    "isInStock": true,
+                    "isOnSale": false,
+                    "images": []
+                }
+            ],
+            "price": 9.99,
+            "priceRange": {
+                "min": 9.99,
+                "max": 9.99
+            },
+            "salePrice": null,
+            "compareAtPrice": null,
+            "isOnSale": false,
+            "stockQuantity": 9,
+            "availableQuantity": 9,
+            "isInStock": true
+        },
+        {
+            "id": "cmx8in8qx0iy7tibo0pd43fmd",
+            "name": "Aha Filter Coffee Christmas Basket",
+            "slug": "aha-filter-coffee-christmas-basket",
+            "description": null,
+            "brand": "Aha Bazaar",
+            "status": "ACTIVE",
+            "isFeatured": false,
+            "publicPopularityRank": 2732,
+            "createdAt": "2026-12-04T05:01:14.110Z",
+            "updatedAt": "2026-12-04T05:01:14.110Z",
+            "imageUrl": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Cothas-CoffeeCoffee-FilterMehar-Atta-Oats-Biscuit.webp",
+            "images": [
+                {
+                    "id": "cmx8in8qy0iyatibon1vg85qn",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Cothas-CoffeeCoffee-FilterMehar-Atta-Oats-Biscuit.webp",
+                    "altText": "Cothas Coffee,Coffee Filter,Mehar Atta & Oats Biscuit",
+                    "sortOrder": 0,
+                    "isPrimary": true
+                }
+            ],
+            "categories": [
+                {
+                    "id": "cmx8ihwt3000ntibohxtspve6",
+                    "name": "Christmas",
+                    "slug": "christmas",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwve001atiboael2antv",
+                    "name": "Festive Special",
+                    "slug": "festive-special",
+                    "imageUrl": null
+                }
+            ],
+            "variants": [
+                {
+                    "id": "cmx8in8qx0iy8tibocgtxlxs3",
+                    "name": "Standard",
+                    "sku": "ABLOC01581",
+                    "price": 24.99,
+                    "compareAtPrice": null,
+                    "weightGrams": null,
+                    "attributes": {
+                        "sourceType": "simple",
+                        "publicPriceRange": null,
+                        "publicPopularityRank": 2732
+                    },
+                    "stockOnHand": 6,
+                    "reservedQuantity": 0,
+                    "availableQuantity": 6,
+                    "isInStock": true,
+                    "isOnSale": false,
+                    "images": []
+                }
+            ],
+            "price": 24.99,
+            "priceRange": {
+                "min": 24.99,
+                "max": 24.99
+            },
+            "salePrice": null,
+            "compareAtPrice": null,
+            "isOnSale": false,
+            "stockQuantity": 6,
+            "availableQuantity": 6,
+            "isInStock": true
+        },
+        {
+            "id": "cmx8in8qu0ixztibo9l4rc5a2",
+            "name": "Aha Chai Time Christmas Hamper",
+            "slug": "aha-chai-time-christmas-hamper",
+            "description": null,
+            "brand": "Aha Bazaar",
+            "status": "ACTIVE",
+            "isFeatured": false,
+            "publicPopularityRank": 2721,
+            "createdAt": "2026-12-04T05:01:14.109Z",
+            "updatedAt": "2026-12-04T05:01:14.109Z",
+            "imageUrl": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Mehar-Elachi-Rusk-Jaimin-Ratlami-sev-Mukti-Masala-chai-sweetened.webp",
+            "images": [
+                {
+                    "id": "cmx8in8qu0iy2tibof6sx7lkp",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Mehar-Elachi-Rusk-Jaimin-Ratlami-sev-Mukti-Masala-chai-sweetened.webp",
+                    "altText": "Mehar Elachi Rusk, Jaimin Ratlami sev, Mukti Masala chai sweetened",
+                    "sortOrder": 0,
+                    "isPrimary": true
+                }
+            ],
+            "categories": [
+                {
+                    "id": "cmx8ihwt3000ntibohxtspve6",
+                    "name": "Christmas",
+                    "slug": "christmas",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwve001atiboael2antv",
+                    "name": "Festive Special",
+                    "slug": "festive-special",
+                    "imageUrl": null
+                }
+            ],
+            "variants": [
+                {
+                    "id": "cmx8in8qu0iy0tiboq1txs1rq",
+                    "name": "Standard",
+                    "sku": "ABLOC01590",
+                    "price": 14.99,
+                    "compareAtPrice": null,
+                    "weightGrams": null,
+                    "attributes": {
+                        "sourceType": "simple",
+                        "publicPriceRange": null,
+                        "publicPopularityRank": 2721
+                    },
+                    "stockOnHand": 2,
+                    "reservedQuantity": 0,
+                    "availableQuantity": 2,
+                    "isInStock": true,
+                    "isOnSale": false,
+                    "images": []
+                }
+            ],
+            "price": 14.99,
+            "priceRange": {
+                "min": 14.99,
+                "max": 14.99
+            },
+            "salePrice": null,
+            "compareAtPrice": null,
+            "isOnSale": false,
+            "stockQuantity": 2,
+            "availableQuantity": 2,
+            "isInStock": true
+        },
+        {
+            "id": "cmx8in8qi0ixqtibosu0o7k8k",
+            "name": "Aha Winter Calm Incense Gift Set",
+            "slug": "aha-winter-calm-incense-gift-set",
+            "description": null,
+            "brand": "Aha Bazaar",
+            "status": "ACTIVE",
+            "isFeatured": false,
+            "publicPopularityRank": 2731,
+            "createdAt": "2026-12-04T05:01:14.107Z",
+            "updatedAt": "2026-12-04T05:01:14.107Z",
+            "imageUrl": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Mangaldeep-Lavender-Giri-Sandal-Padmini-Rose-Ultimo.webp",
+            "images": [
+                {
+                    "id": "cmx8in8qj0ixwtibot8ail6tb",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Mangaldeep-Lavender-Giri-Sandal-Padmini-Rose-Ultimo.webp",
+                    "altText": "Mangaldeep Lavender, Giri Sandal, Padmini Rose Ultimo",
+                    "sortOrder": 0,
+                    "isPrimary": true
+                }
+            ],
+            "categories": [
+                {
+                    "id": "cmx8ihwt3000ntibohxtspve6",
+                    "name": "Christmas",
+                    "slug": "christmas",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwve001atiboael2antv",
+                    "name": "Festive Special",
+                    "slug": "festive-special",
+                    "imageUrl": null
+                }
+            ],
+            "variants": [
+                {
+                    "id": "cmx8in8qi0ixstibo12g9jmm5",
+                    "name": "Standard",
+                    "sku": "ABLOC01584",
+                    "price": 14.99,
+                    "compareAtPrice": null,
+                    "weightGrams": null,
+                    "attributes": {
+                        "sourceType": "simple",
+                        "publicPriceRange": null,
+                        "publicPopularityRank": 2731
+                    },
+                    "stockOnHand": 30,
+                    "reservedQuantity": 0,
+                    "availableQuantity": 30,
+                    "isInStock": true,
+                    "isOnSale": false,
+                    "images": []
+                }
+            ],
+            "price": 14.99,
+            "priceRange": {
+                "min": 14.99,
+                "max": 14.99
+            },
+            "salePrice": null,
+            "compareAtPrice": null,
+            "isOnSale": false,
+            "stockQuantity": 30,
+            "availableQuantity": 30,
+            "isInStock": true
+        },
+        {
+            "id": "cmx8in8qi0ixrtibo2hp5si3h",
+            "name": "AVIAS EVITA STAINLESS STEEL VACUUM BOTTLES – 1000ML (Christmas Gift)",
+            "slug": "avias-evita-ss-vacuum-bottles-matte-1000ml-christmas-gift",
+            "description": null,
+            "brand": "AVIAS",
+            "status": "ACTIVE",
+            "isFeatured": false,
+            "publicPopularityRank": 2722,
+            "createdAt": "2026-12-04T05:01:14.107Z",
+            "updatedAt": "2026-12-04T05:01:14.107Z",
+            "imageUrl": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Avias-Bottle-Greeting-card.webp",
+            "images": [
+                {
+                    "id": "cmx8in8qj0ixxtiboxxdhp5al",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2026/11/Avias-Bottle-Greeting-card.webp",
+                    "altText": "Avias Bottle, Greeting card",
+                    "sortOrder": 0,
+                    "isPrimary": true
+                },
+                {
+                    "id": "cmx8in8qj0ixytibo3ybldng1",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2024/08/AVIAS-EVITA-SS-VACUUM-BOTTLES-MATTE-1000ML_1.webp",
+                    "altText": null,
+                    "sortOrder": 1,
+                    "isPrimary": false
+                }
+            ],
+            "categories": [
+                {
+                    "id": "cmx8ihwt3000ntibohxtspve6",
+                    "name": "Christmas",
+                    "slug": "christmas",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwve001atiboael2antv",
+                    "name": "Festive Special",
+                    "slug": "festive-special",
+                    "imageUrl": null
+                }
+            ],
+            "variants": [
+                {
+                    "id": "cmx8in8qj0ixutibo1sdar52n",
+                    "name": "Standard",
+                    "sku": "ABIMP00795-1",
+                    "price": 19.99,
+                    "compareAtPrice": null,
+                    "weightGrams": null,
+                    "attributes": {
+                        "sourceType": "simple",
+                        "publicPriceRange": null,
+                        "publicPopularityRank": 2722
+                    },
+                    "stockOnHand": 11,
+                    "reservedQuantity": 0,
+                    "availableQuantity": 11,
+                    "isInStock": true,
+                    "isOnSale": false,
+                    "images": []
+                }
+            ],
+            "price": 19.99,
+            "priceRange": {
+                "min": 19.99,
+                "max": 19.99
+            },
+            "salePrice": null,
+            "compareAtPrice": null,
+            "isOnSale": false,
+            "stockQuantity": 11,
+            "availableQuantity": 11,
+            "isInStock": true
+        },
+        {
+            "id": "cmx8in8qg0ixctibogg4jnxov",
+            "name": "Boxed Christmas Coaster Sets",
+            "slug": "boxed-christmas-coaster-sets",
+            "description": null,
+            "brand": "Aha Bazaar",
+            "status": "ACTIVE",
+            "isFeatured": false,
+            "publicPopularityRank": 4284,
+            "createdAt": "2026-12-04T05:01:14.104Z",
+            "updatedAt": "2026-12-04T05:01:14.104Z",
+            "imageUrl": "https://www.ahabazaar.co.uk/wp-content/uploads/2023/02/ABLOC00455.jpg",
+            "images": [
+                {
+                    "id": "cmx8in8qg0ixltibogx5yoptd",
+                    "url": "https://www.ahabazaar.co.uk/wp-content/uploads/2023/02/ABLOC00455.jpg",
+                    "altText": null,
+                    "sortOrder": 0,
+                    "isPrimary": true
+                }
+            ],
+            "categories": [
+                {
+                    "id": "cmx8ihwt3000ntibohxtspve6",
+                    "name": "Christmas",
+                    "slug": "christmas",
+                    "imageUrl": null
+                },
+                {
+                    "id": "cmx8ihwve001atiboael2antv",
+                    "name": "Festive Special",
+                    "slug": "festive-special",
+                    "imageUrl": null
+                }
+            ],
+            "variants": [
+                {
+                    "id": "cmx8in8qg0ixgtibor6gku624",
+                    "name": "Standard",
+                    "sku": "ABLOC00455",
+                    "price": 9.99,
+                    "compareAtPrice": 11.99,
+                    "weightGrams": null,
+                    "attributes": {
+                        "sourceType": "simple",
+                        "publicPriceRange": null,
+                        "publicPopularityRank": 4284
+                    },
+                    "stockOnHand": 10,
+                    "reservedQuantity": 2,
+                    "availableQuantity": 8,
+                    "isInStock": true,
+                    "isOnSale": true,
+                    "images": []
+                }
+            ],
+            "price": 9.99,
+            "priceRange": {
+                "min": 9.99,
+                "max": 9.99
+            },
+            "salePrice": 9.99,
+            "compareAtPrice": 11.99,
+            "isOnSale": true,
+            "stockQuantity": 10,
+            "availableQuantity": 8,
+            "isInStock": true
+        }
+    ],
+    "pagination": {
+        "page": 1,
+        "limit": 12,
+        "total": 4765,
+        "totalPages": 398
+    }
+}
+--------------------------------------------------------------------------------------------------
+CATEGORIES
+
+GET http://localhost:3000/api/Categories
+
+{
+    "data": [
+        {
+            "id": "cmx8ihwql0000tibotqsvswur",
+            "name": "Aroma Therapy",
+            "slug": "aroma-therapy",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwx4001qtibobpafm27w",
+            "createdAt": "2026-12-04T04:57:05.276Z",
+            "updatedAt": "2026-12-04T04:57:05.897Z",
+            "productCount": 26
+        },
+        {
+            "id": "cmx8ihwr40001tibor44fect9",
+            "name": "Atta & Flours",
+            "slug": "atta-and-flours",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx45003stiborn96h5aq",
+            "createdAt": "2026-12-04T04:57:05.297Z",
+            "updatedAt": "2026-12-04T04:57:05.905Z",
+            "productCount": 29
+        },
+        {
+            "id": "cmx8ihwr70002tibouxr7sn0v",
+            "name": "Attar & Perfume Rolls",
+            "slug": "attar-and-perfume-rolls",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwql0000tibotqsvswur",
+            "createdAt": "2026-12-04T04:57:05.300Z",
+            "updatedAt": "2026-12-04T04:57:05.911Z",
+            "productCount": 18
+        },
+        {
+            "id": "cmx8ihwrb0003tibo73tlrif8",
+            "name": "Ayurvedic Powders",
+            "slug": "ayurvedic-powders",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx7h004mtiboygplsv2q",
+            "createdAt": "2026-12-04T04:57:05.304Z",
+            "updatedAt": "2026-12-04T04:57:05.915Z",
+            "productCount": 14
+        },
+        {
+            "id": "cmx8ihwre0004tibom0whrkea",
+            "name": "Ayyappan",
+            "slug": "ayyappan",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwve001atiboael2antv",
+            "createdAt": "2026-12-04T04:57:05.307Z",
+            "updatedAt": "2026-12-04T04:57:05.918Z",
+            "productCount": 4
+        },
+        {
+            "id": "cmx8ihwrj0005tiboum8z4ikk",
+            "name": "Baby",
+            "slug": "baby",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwrm0006tibo5yz9r4hy",
+            "createdAt": "2026-12-04T04:57:05.311Z",
+            "updatedAt": "2026-12-04T04:57:05.922Z",
+            "productCount": 7
+        },
+        {
+            "id": "cmx8ihwrm0006tibo5yz9r4hy",
+            "name": "Baby & Kids",
+            "slug": "baby-and-kids",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": null,
+            "createdAt": "2026-12-04T04:57:05.315Z",
+            "updatedAt": "2026-12-04T04:57:05.315Z",
+            "productCount": 16
+        },
+        {
+            "id": "cmx8ihwrp0007tibosfqtx497",
+            "name": "Baking",
+            "slug": "baking",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx560044tiborml1kd5q",
+            "createdAt": "2026-12-04T04:57:05.317Z",
+            "updatedAt": "2026-12-04T04:57:05.927Z",
+            "productCount": 21
+        },
+        {
+            "id": "cmx8ihwrs0008tibofiau12bj",
+            "name": "Baking Essentials",
+            "slug": "baking-essentials",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwrp0007tibosfqtx497",
+            "createdAt": "2026-12-04T04:57:05.321Z",
+            "updatedAt": "2026-12-04T04:57:05.931Z",
+            "productCount": 11
+        },
+        {
+            "id": "cmx8ihwrw0009tibooh1ve5dn",
+            "name": "Balms & Pain Relief",
+            "slug": "balms-and-pain-relief",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx7h004mtiboygplsv2q",
+            "createdAt": "2026-12-04T04:57:05.324Z",
+            "updatedAt": "2026-12-04T04:57:05.934Z",
+            "productCount": 8
+        },
+        {
+            "id": "cmx8ihwrz000atibolfymeq4p",
+            "name": "Basmati Rice",
+            "slug": "basmati-rice",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx3t003ptibo4vbukor5",
+            "createdAt": "2026-12-04T04:57:05.327Z",
+            "updatedAt": "2026-12-04T04:57:05.938Z",
+            "productCount": 14
+        },
+        {
+            "id": "cmx8ihws1000btibo0utr9kar",
+            "name": "Bells & Shankh",
+            "slug": "bells-and-shankh",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx2m003ctibo4otpuj3y",
+            "createdAt": "2026-12-04T04:57:05.330Z",
+            "updatedAt": "2026-12-04T04:57:05.945Z",
+            "productCount": 39
+        },
+        {
+            "id": "cmx8ihws4000ctibo7vzqqfdu",
+            "name": "Beverages",
+            "slug": "beverages",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": null,
+            "createdAt": "2026-12-04T04:57:05.332Z",
+            "updatedAt": "2026-12-04T04:57:05.332Z",
+            "productCount": 74
+        },
+        {
+            "id": "cmx8ihws6000dtibo70x02lcy",
+            "name": "Biscuits & Cookies",
+            "slug": "biscuits-and-cookies",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx4y0041tiboi7i66bal",
+            "createdAt": "2026-12-04T04:57:05.334Z",
+            "updatedAt": "2026-12-04T04:57:05.949Z",
+            "productCount": 29
+        },
+        {
+            "id": "cmx8ihws8000etibo3lq8q79f",
+            "name": "Books",
+            "slug": "books",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwz0002ctiboarasm9ec",
+            "createdAt": "2026-12-04T04:57:05.337Z",
+            "updatedAt": "2026-12-04T04:57:05.953Z",
+            "productCount": 1066
+        },
+        {
+            "id": "cmx8ihwsa000ftibom8odomhp",
+            "name": "Brass & Bronze",
+            "slug": "brass-and-bronze",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwtv000wtibogyi0zpfw",
+            "createdAt": "2026-12-04T04:57:05.339Z",
+            "updatedAt": "2026-12-04T04:57:05.957Z",
+            "productCount": 22
+        },
+        {
+            "id": "cmx8ihwsf000gtiboq2tqzynr",
+            "name": "Cake Mixes",
+            "slug": "cake-mixes",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwrp0007tibosfqtx497",
+            "createdAt": "2026-12-04T04:57:05.343Z",
+            "updatedAt": "2026-12-04T04:57:05.963Z",
+            "productCount": 4
+        },
+        {
+            "id": "cmx8ihwsh000htibozwhe0ew3",
+            "name": "Cakes",
+            "slug": "cakes",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx4y0041tiboi7i66bal",
+            "createdAt": "2026-12-04T04:57:05.345Z",
+            "updatedAt": "2026-12-04T04:57:05.967Z",
+            "productCount": 2
+        },
+        {
+            "id": "cmx8ihwsj000itibo3i2ipg67",
+            "name": "Camphor",
+            "slug": "camphor",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx2m003ctibo4otpuj3y",
+            "createdAt": "2026-12-04T04:57:05.348Z",
+            "updatedAt": "2026-12-04T04:57:05.985Z",
+            "productCount": 10
+        },
+        {
+            "id": "cmx8ihwsl000jtibo6pidt7st",
+            "name": "Candies and Chocolates",
+            "slug": "candies-and-chocolates",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx4y0041tiboi7i66bal",
+            "createdAt": "2026-12-04T04:57:05.350Z",
+            "updatedAt": "2026-12-04T04:57:05.993Z",
+            "productCount": 8
+        },
+        {
+            "id": "cmx8ihwso000ktibosphhszln",
+            "name": "Canned & Jarred foods",
+            "slug": "canned-and-jarred-foods",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwxx001ztibofjg9hc06",
+            "createdAt": "2026-12-04T04:57:05.352Z",
+            "updatedAt": "2026-12-04T04:57:05.998Z",
+            "productCount": 5
+        },
+        {
+            "id": "cmx8ihwsq000ltibozovooyer",
+            "name": "Cast Iron",
+            "slug": "cast-iron",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwtv000wtibogyi0zpfw",
+            "createdAt": "2026-12-04T04:57:05.355Z",
+            "updatedAt": "2026-12-04T04:57:06.001Z",
+            "productCount": 5
+        },
+        {
+            "id": "cmx8ihwsx000mtibo51rwian5",
+            "name": "Cereals",
+            "slug": "cereals",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx1c0031tibo8oxuq27z",
+            "createdAt": "2026-12-04T04:57:05.361Z",
+            "updatedAt": "2026-12-04T04:57:06.005Z",
+            "productCount": 11
+        },
+        {
+            "id": "cmx8ihwt3000ntibohxtspve6",
+            "name": "Christmas",
+            "slug": "christmas",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwve001atiboael2antv",
+            "createdAt": "2026-12-04T04:57:05.367Z",
+            "updatedAt": "2026-12-04T04:57:06.018Z",
+            "productCount": 29
+        },
+        {
+            "id": "cmx8ihwt5000otibonjoegchm",
+            "name": "Chutneys & Thokku",
+            "slug": "chutneys-and-thokku",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx1g0032tiboczl8d2k0",
+            "createdAt": "2026-12-04T04:57:05.370Z",
+            "updatedAt": "2026-12-04T04:57:06.025Z",
+            "productCount": 15
+        },
+        {
+            "id": "cmx8ihwt9000ptiboctjjcdn5",
+            "name": "Cleaner",
+            "slug": "cleaner",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx2m003ctibo4otpuj3y",
+            "createdAt": "2026-12-04T04:57:05.373Z",
+            "updatedAt": "2026-12-04T04:57:06.030Z",
+            "productCount": 4
+        },
+        {
+            "id": "cmx8ihwtd000qtiboj1llz6v5",
+            "name": "Coconut Products",
+            "slug": "coconut-products",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx1c0031tibo8oxuq27z",
+            "createdAt": "2026-12-04T04:57:05.377Z",
+            "updatedAt": "2026-12-04T04:57:06.034Z",
+            "productCount": 3
+        },
+        {
+            "id": "cmx8ihwtg000rtibonb5jidfn",
+            "name": "Coffee",
+            "slug": "coffee",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihws4000ctibo7vzqqfdu",
+            "createdAt": "2026-12-04T04:57:05.380Z",
+            "updatedAt": "2026-12-04T04:57:06.038Z",
+            "productCount": 5
+        },
+        {
+            "id": "cmx8ihwtj000stibo2rjd9ivz",
+            "name": "Cold Pressed Oil",
+            "slug": "cold-pressed-oil",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwto000utibocbiesjsu",
+            "createdAt": "2026-12-04T04:57:05.383Z",
+            "updatedAt": "2026-12-04T04:57:06.044Z",
+            "productCount": 6
+        },
+        {
+            "id": "cmx8ihwtm000ttiboqx9a20s1",
+            "name": "Combos",
+            "slug": "combos",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwxx001ztibofjg9hc06",
+            "createdAt": "2026-12-04T04:57:05.386Z",
+            "updatedAt": "2026-12-04T04:57:06.048Z",
+            "productCount": 2
+        },
+        {
+            "id": "cmx8ihwto000utibocbiesjsu",
+            "name": "Cooking Oil",
+            "slug": "cooking-oil",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx0d002stibo91y9giev",
+            "createdAt": "2026-12-04T04:57:05.389Z",
+            "updatedAt": "2026-12-04T04:57:06.051Z",
+            "productCount": 8
+        },
+        {
+            "id": "cmx8ihwts000vtibolk671wu0",
+            "name": "Cookware",
+            "slug": "cookware",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwtv000wtibogyi0zpfw",
+            "createdAt": "2026-12-04T04:57:05.393Z",
+            "updatedAt": "2026-12-04T04:57:06.055Z",
+            "productCount": 22
+        },
+        {
+            "id": "cmx8ihwtv000wtibogyi0zpfw",
+            "name": "Cookware & Storage",
+            "slug": "cookware-and-storage",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwxc001ttibolifhtu8w",
+            "createdAt": "2026-12-04T04:57:05.396Z",
+            "updatedAt": "2026-12-04T04:57:06.060Z",
+            "productCount": 168
+        },
+        {
+            "id": "cmx8ihwty000xtibofhcn6q12",
+            "name": "Copper",
+            "slug": "copper",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwtv000wtibogyi0zpfw",
+            "createdAt": "2026-12-04T04:57:05.398Z",
+            "updatedAt": "2026-12-04T04:57:06.064Z",
+            "productCount": 1
+        },
+        {
+            "id": "cmx8ihwu1000ytiboaowyzeqz",
+            "name": "Cream",
+            "slug": "cream",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwql0000tibotqsvswur",
+            "createdAt": "2026-12-04T04:57:05.401Z",
+            "updatedAt": "2026-12-04T04:57:06.068Z",
+            "productCount": 6
+        },
+        {
+            "id": "cmx8ihwu3000ztibofvtmp2hq",
+            "name": "Crisps/Chips",
+            "slug": "crisps-chips",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx4y0041tiboi7i66bal",
+            "createdAt": "2026-12-04T04:57:05.404Z",
+            "updatedAt": "2026-12-04T04:57:06.071Z",
+            "productCount": 11
+        },
+        {
+            "id": "cmx8ihwu90010tibondr14i69",
+            "name": "Decor",
+            "slug": "decor",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwxc001ttibolifhtu8w",
+            "createdAt": "2026-12-04T04:57:05.410Z",
+            "updatedAt": "2026-12-04T04:57:06.077Z",
+            "productCount": 254
+        },
+        {
+            "id": "cmx8ihwud0011tibok4v8nkow",
+            "name": "Deities & Idols",
+            "slug": "deities-and-idols",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx2g003btibouulp0krw",
+            "createdAt": "2026-12-04T04:57:05.413Z",
+            "updatedAt": "2026-12-04T04:57:06.081Z",
+            "productCount": 430
+        },
+        {
+            "id": "cmx8ihwug0012tiboe8uwiyam",
+            "name": "Deity Pictures",
+            "slug": "deity-pictures",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwud0011tibok4v8nkow",
+            "createdAt": "2026-12-04T04:57:05.417Z",
+            "updatedAt": "2026-12-04T04:57:06.085Z",
+            "productCount": 70
+        },
+        {
+            "id": "cmx8ihwuk0013tibofl3djnkk",
+            "name": "Dessert Mix",
+            "slug": "dessert-mix",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx4y0041tiboi7i66bal",
+            "createdAt": "2026-12-04T04:57:05.420Z",
+            "updatedAt": "2026-12-04T04:57:06.088Z",
+            "productCount": 44
+        },
+        {
+            "id": "cmx8ihwuo0014tiboqer7vvfy",
+            "name": "Digestive Care",
+            "slug": "digestive-care",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx7h004mtiboygplsv2q",
+            "createdAt": "2026-12-04T04:57:05.424Z",
+            "updatedAt": "2026-12-04T04:57:06.093Z",
+            "productCount": 5
+        },
+        {
+            "id": "cmx8ihwus0015tibo4ppxni8q",
+            "name": "Diwali",
+            "slug": "festive-special-diwali",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwve001atiboael2antv",
+            "createdAt": "2026-12-04T04:57:05.428Z",
+            "updatedAt": "2026-12-04T04:57:06.097Z",
+            "productCount": 155
+        },
+        {
+            "id": "cmx8ihwuw0016tibo1skm58rz",
+            "name": "Drink Mixes and powders",
+            "slug": "drink-mixes-and-powders",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihws4000ctibo7vzqqfdu",
+            "createdAt": "2026-12-04T04:57:05.432Z",
+            "updatedAt": "2026-12-04T04:57:06.100Z",
+            "productCount": 50
+        },
+        {
+            "id": "cmx8ihwv00017tibovor6bebt",
+            "name": "Dry Fruits, Nuts & Seeds",
+            "slug": "dry-fruits-nuts-and-seeds",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": null,
+            "createdAt": "2026-12-04T04:57:05.436Z",
+            "updatedAt": "2026-12-04T04:57:05.436Z",
+            "productCount": 17
+        },
+        {
+            "id": "cmx8ihwv60018tibopylli5yn",
+            "name": "Ecofriendly Disposables",
+            "slug": "ecofriendly-disposables",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwtv000wtibogyi0zpfw",
+            "createdAt": "2026-12-04T04:57:05.443Z",
+            "updatedAt": "2026-12-04T04:57:06.104Z",
+            "productCount": 27
+        },
+        {
+            "id": "cmx8ihwva0019tibojzpozjzv",
+            "name": "Electronics",
+            "slug": "electronics",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwxc001ttibolifhtu8w",
+            "createdAt": "2026-12-04T04:57:05.446Z",
+            "updatedAt": "2026-12-04T04:57:06.111Z",
+            "productCount": 8
+        },
+        {
+            "id": "cmx8ihwve001atiboael2antv",
+            "name": "Festive Special",
+            "slug": "festive-special",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": null,
+            "createdAt": "2026-12-04T04:57:05.450Z",
+            "updatedAt": "2026-12-04T04:57:05.450Z",
+            "productCount": 289
+        },
+        {
+            "id": "cmx8ihwvh001btiboki3jme44",
+            "name": "Flowers",
+            "slug": "flowers",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx7c004ktibomba061lu",
+            "createdAt": "2026-12-04T04:57:05.453Z",
+            "updatedAt": "2026-12-04T04:57:06.115Z",
+            "productCount": 5
+        },
+        {
+            "id": "cmx8ihwvm001ctibon2gv9cb1",
+            "name": "Fruits",
+            "slug": "fruits",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihx7c004ktibomba061lu",
+            "createdAt": "2026-12-04T04:57:05.458Z",
+            "updatedAt": "2026-12-04T04:57:06.118Z",
+            "productCount": 0
+        },
+        {
+            "id": "cmx8ihwvp001dtibo0topo2b0",
+            "name": "Ganesh Chaturthi",
+            "slug": "festive-special-ganesh-chaturthi",
+            "description": null,
+            "imageUrl": null,
+            "isActive": true,
+            "sortOrder": 0,
+            "parentId": "cmx8ihwve001atiboael2antv",
+            "createdAt": "2026-12-04T04:57:05.462Z",
+            "updatedAt": "2026-12-04T04:57:06.122Z",
+            "productCount": 48
+        }
+    ],
+    "pagination": {
+        "page": 1,
+        "limit": 50,
+        "total": 170,
+        "totalPages": 4
+    }
+}
+----------------------------------------------------------------------------------------------------------------------------
+ORDER
+
+GET http://localhost:3000/api/orders
+{
+    "data": [],
+    "pagination": {
+        "page": 1,
+        "limit": 10,
+        "total": 0,
+        "totalPages": 0
+    }
+}
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+
+

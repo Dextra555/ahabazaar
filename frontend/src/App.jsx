@@ -27,10 +27,6 @@ import ScrollProgress from './components/ScrollProgress.jsx'
 import useApiResource from './hooks/useApiResource.js'
 import { apiGet, apiRequest } from './services/api.js'
 import getCategoryArtwork from './utils/categoryArtwork.js'
-import {
-  latestArrivalsStorageKey,
-  readLatestArrivalsSettings,
-} from './utils/latestArrivals.js'
 import { useStore } from './store.jsx'
 import { useCustomerSession } from './context/CustomerSessionContext.jsx'
 import './App.css'
@@ -47,11 +43,8 @@ function ProductSection({
   tone,
   viewAllHref,
   limit = 4,
-  managedSettings,
 }) {
-  const params = new URLSearchParams({
-    limit: String(managedSettings?.managed ? 100 : limit),
-  })
+  const params = new URLSearchParams({ limit: String(limit) })
   const categorySlug = selectedCategory?.slug || defaultCategory
   if (search) params.set('search', search)
   if (categorySlug) params.set('category', categorySlug)
@@ -59,13 +52,6 @@ function ProductSection({
   const { data: products, loading, error, retry } = useApiResource(
     `${endpoint}${separator}${params.toString()}`,
   )
-  const sectionProducts = managedSettings?.managed
-    ? managedSettings.products
-      .filter((item) => item.enabled)
-      .map((item) => products.find((product) => product.id === item.productId))
-      .filter(Boolean)
-    : products
-
   return (
     <section className={`product-section ${tone || ''}`} id={id}>
       <div className="section-heading">
@@ -96,18 +82,15 @@ function ProductSection({
           <p>We couldn't load {title.toLowerCase()}: {error}</p>
           <button type="button" onClick={retry}>Try again</button>
         </div>
-      ) : sectionProducts.length > 0 ? (
+      ) : products.length > 0 ? (
         <div className="product-grid">
-          {sectionProducts.slice(0, limit).map((product) => (
+          {products.slice(0, limit).map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
       ) : (
         <p className="catalog-empty">
-          {managedSettings?.managed &&
-          !managedSettings.products.some((item) => item.enabled)
-            ? 'No products are selected for this collection yet.'
-            : endpoint === '/products/best-selling'
+          {endpoint === '/products/best-selling'
             ? 'Public best-selling rankings are not available in this catalog.'
             : search || selectedCategory
             ? 'No products match the selected search or category.'
@@ -413,7 +396,6 @@ function AppInner() {
   const [campaignClock, setCampaignClock] = useState(() => Date.now())
   const [searchCategorySelection, setSearchCategorySelection] = useState('')
   const [searchCategorySlug, setSearchCategorySlug] = useState('')
-  const [latestArrivals, setLatestArrivals] = useState(readLatestArrivalsSettings)
   const { recentlyViewed } = useStore()
   const campaign = campaigns[0] || null
   const {
@@ -461,23 +443,6 @@ function AppInner() {
       ? visibleCategories
       : visibleCategories.slice(0, 12)
   const christmasCategory = categories.find((category) => category.slug === 'christmas')
-
-  useEffect(() => {
-    function refreshLatestArrivals() {
-      setLatestArrivals(readLatestArrivalsSettings())
-    }
-
-    function handleStorageChange(event) {
-      if (event.key === latestArrivalsStorageKey) refreshLatestArrivals()
-    }
-
-    window.addEventListener('storage', handleStorageChange)
-    window.addEventListener('aha-latest-arrivals-change', refreshLatestArrivals)
-    return () => {
-      window.removeEventListener('storage', handleStorageChange)
-      window.removeEventListener('aha-latest-arrivals-change', refreshLatestArrivals)
-    }
-  }, [])
 
   useEffect(() => {
     let active = true
@@ -956,13 +921,12 @@ function AppInner() {
 
           <ProductSection
             id="latest-arrivals"
-            title={latestArrivals.title}
-            description={latestArrivals.subtitle}
+            title="The new collection"
+            description="Recently arrived pantry pieces and seasonal discoveries."
             endpoint="/products/new-arrivals"
             selectedCategory={selectedCategory}
             viewAllHref="/products/new-arrivals"
-            limit={latestArrivals.productLimit}
-            managedSettings={latestArrivals}
+            limit={4}
           />
 
           <RecentlyViewedSection />

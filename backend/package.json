@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "prestart": "prisma generate",
     "start": "node src/server.js",
+    "predev": "prisma generate",
     "dev": "nodemon src/server.js",
     "admin:bootstrap": "node src/scripts/createAdmin.js",
     "catalog:import-public": "node src/scripts/importPublicCatalog.js",

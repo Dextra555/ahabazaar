@@ -279,7 +279,7 @@ function AuthPage({ register = false }) {
   )
 }
 
-const blankAddress = () => ({
+const createBlankAddress = () => ({
   label: '',
   recipientName: '',
   phone: '',
@@ -337,7 +337,7 @@ function AddressBook() {
       <div className="address-book-heading">
         <h2>Saved addresses</h2>
         {!form && (
-          <button className="button button-outline" type="button" onClick={() => setForm(blankAddress())}>
+          <button className="button button-outline" type="button" onClick={() => setForm(createBlankAddress())}>
             Add address
           </button>
         )}

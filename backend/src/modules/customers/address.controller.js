@@ -88,7 +88,6 @@ async function createCustomerAddress(req, res) {
 async function updateCustomerAddress(req, res) {
   const data = parseAddress(req.body)
   const address = await prisma.$transaction(async (transaction) => {
-<<<<<<< HEAD
     await lockCustomerAddresses(transaction, req.customer.id)
     const existing = await transaction.address.findFirst({
       where: { id: req.params.id, userId: req.customer.id },
@@ -102,7 +101,11 @@ async function updateCustomerAddress(req, res) {
     }
     if (data.isDefaultShipping) {
       await transaction.address.updateMany({
-        where: { userId: req.customer.id, isDefaultShipping: true },
+        where: {
+          userId: req.customer.id,
+          isDefaultShipping: true,
+          id: { not: existing.id },
+        },
         data: { isDefaultShipping: false },
       })
     }
@@ -146,8 +149,6 @@ async function updateCustomerAddress(req, res) {
 async function setDefaultCustomerAddress(req, res) {
   const address = await prisma.$transaction(async (transaction) => {
     await lockCustomerAddresses(transaction, req.customer.id)
-=======
->>>>>>> origin/logi-work
     const existing = await transaction.address.findFirst({
       where: { id: req.params.id, userId: req.customer.id },
       select: { id: true },
@@ -158,41 +159,25 @@ async function setDefaultCustomerAddress(req, res) {
       error.code = 'ADDRESS_NOT_FOUND'
       throw error
     }
-<<<<<<< HEAD
     await transaction.address.updateMany({
-      where: { userId: req.customer.id, isDefaultShipping: true },
+      where: {
+        userId: req.customer.id,
+        isDefaultShipping: true,
+        id: { not: existing.id },
+      },
       data: { isDefaultShipping: false },
     })
     return transaction.address.update({
       where: { id: existing.id },
       data: { isDefaultShipping: true },
-=======
-    if (data.isDefaultShipping) {
-      await transaction.address.updateMany({
-        where: {
-          userId: req.customer.id,
-          isDefaultShipping: true,
-          id: { not: existing.id },
-        },
-        data: { isDefaultShipping: false },
-      })
-    }
-    return transaction.address.update({
-      where: { id: existing.id },
-      data,
->>>>>>> origin/logi-work
     })
   })
   return res.json({ data: address })
 }
 
 async function deleteCustomerAddress(req, res) {
-<<<<<<< HEAD
   const result = await prisma.$transaction(async (transaction) => {
     await lockCustomerAddresses(transaction, req.customer.id)
-=======
-  const deleted = await prisma.$transaction(async (transaction) => {
->>>>>>> origin/logi-work
     const existing = await transaction.address.findFirst({
       where: { id: req.params.id, userId: req.customer.id },
       select: { id: true, isDefaultShipping: true },
@@ -207,11 +192,7 @@ async function deleteCustomerAddress(req, res) {
     if (existing.isDefaultShipping) {
       const nextAddress = await transaction.address.findFirst({
         where: { userId: req.customer.id },
-<<<<<<< HEAD
         orderBy: { createdAt: 'asc' },
-=======
-        orderBy: { createdAt: 'desc' },
->>>>>>> origin/logi-work
         select: { id: true },
       })
       if (nextAddress) {
@@ -221,28 +202,17 @@ async function deleteCustomerAddress(req, res) {
         })
       }
     }
-<<<<<<< HEAD
     return { deleted: true, id: existing.id }
   })
   return res.json({ data: result })
-=======
-    return existing
-  })
-  return res.json({ data: { id: deleted.id, deleted: true } })
->>>>>>> origin/logi-work
 }
 
 module.exports = {
   createCustomerAddress,
   deleteCustomerAddress,
-<<<<<<< HEAD
   lockCustomerAddresses,
   listCustomerAddresses,
   parseAddress,
   setDefaultCustomerAddress,
-=======
-  listCustomerAddresses,
-  parseAddress,
->>>>>>> origin/logi-work
   updateCustomerAddress,
 }

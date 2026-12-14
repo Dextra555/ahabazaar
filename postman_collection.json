@@ -1,0 +1,109 @@
+{
+  "info": {
+    "_postman_id": "95c7fb19-f298-4fa8-83cf-e3c1b19d2833",
+    "name": "Aha Bazaar API (verified routes)",
+    "description": "Routes verified against backend/src/app.js, route modules, controllers, middleware, and Prisma models. Set baseUrl to the deployed API root ending in /api. Protected requests use the session cookie variables; run the corresponding login first. No Bearer token is implemented.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "customerCookie", "value": "" },
+    { "key": "adminCookie", "value": "" },
+    { "key": "deliveryCookie", "value": "" },
+    { "key": "id", "value": "replace-with-record-id" },
+    { "key": "slug", "value": "example-product" },
+    { "key": "variantId", "value": "replace-with-variant-id" }
+  ],
+  "item": [
+    {
+      "name": "Public",
+      "item": [
+        { "name": "Health", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+        { "name": "Customer register", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"shopper@example.com\",\"password\":\"example-pass-123\",\"firstName\":\"Ari\",\"lastName\":\"Kumar\",\"phone\":\"+441234567890\"}" }, "url": "{{baseUrl}}/auth/register" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const cookie = pm.response.headers.get('Set-Cookie') || '';", "const match = cookie.match(/aha_customer_session=([^;]+)/);", "if (match) pm.collectionVariables.set('customerCookie', match[1]);"] } }] },
+        { "name": "Customer login", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"shopper@example.com\",\"password\":\"example-pass-123\"}" }, "url": "{{baseUrl}}/auth/login" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const cookie = pm.response.headers.get('Set-Cookie') || '';", "const match = cookie.match(/aha_customer_session=([^;]+)/);", "if (match) pm.collectionVariables.set('customerCookie', match[1]);"] } }] },
+        { "name": "Customer logout", "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" } },
+        { "name": "Current customer (optional cookie)", "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" } },
+        { "name": "Products list", "request": { "method": "GET", "url": "{{baseUrl}}/products?page=1&limit=12" } },
+        { "name": "Featured products", "request": { "method": "GET", "url": "{{baseUrl}}/products/featured?page=1&limit=12" } },
+        { "name": "Best-selling products", "request": { "method": "GET", "url": "{{baseUrl}}/products/best-selling?page=1&limit=12" } },
+        { "name": "New arrivals", "request": { "method": "GET", "url": "{{baseUrl}}/products/new-arrivals?page=1&limit=12" } },
+        { "name": "Product detail by ID or slug", "request": { "method": "GET", "url": "{{baseUrl}}/products/{{slug}}" } },
+        { "name": "Categories list", "request": { "method": "GET", "url": "{{baseUrl}}/categories?page=1&limit=50" } },
+        { "name": "Category detail", "request": { "method": "GET", "url": "{{baseUrl}}/categories/{{slug}}" } },
+        { "name": "Category products", "request": { "method": "GET", "url": "{{baseUrl}}/categories/{{slug}}/products?page=1&limit=12" } },
+        { "name": "Active homepage banners", "request": { "method": "GET", "url": "{{baseUrl}}/homepage-banners/active" } },
+        { "name": "Active campaigns", "request": { "method": "GET", "url": "{{baseUrl}}/campaigns/active" } },
+        { "name": "Active campaign products", "request": { "method": "GET", "url": "{{baseUrl}}/campaigns/active/products?page=1&limit=12" } }
+      ]
+    },
+    {
+      "name": "Customer (sign in first)",
+      "item": [
+        { "name": "Update profile", "request": { "method": "PUT", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"firstName\":\"Ari\",\"phone\":\"+441234567890\"}" }, "url": "{{baseUrl}}/auth/profile" } },
+        { "name": "Upload avatar", "request": { "method": "PUT", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "body": { "mode": "formdata", "formdata": [{ "key": "images", "type": "file", "src": "" }] }, "url": "{{baseUrl}}/auth/avatar" } },
+        { "name": "Remove avatar", "request": { "method": "DELETE", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/auth/avatar" } },
+        { "name": "Change password", "request": { "method": "PUT", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"currentPassword\":\"old-pass-123\",\"newPassword\":\"new-pass-456\"}" }, "url": "{{baseUrl}}/auth/password" } },
+        { "name": "Get cart", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/cart" } },
+        { "name": "Sync guest cart", "request": { "method": "POST", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"items\":[{\"productId\":\"{{id}}\",\"quantity\":1}]}" }, "url": "{{baseUrl}}/cart/guest-sync" } },
+        { "name": "Add cart item", "request": { "method": "POST", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"variantId\":\"{{variantId}}\",\"quantity\":1}" }, "url": "{{baseUrl}}/cart/items" } },
+        { "name": "Set cart item quantity", "request": { "method": "PUT", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"quantity\":2}" }, "url": "{{baseUrl}}/cart/items/{{variantId}}" } },
+        { "name": "Remove cart item", "request": { "method": "DELETE", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/cart/items/{{variantId}}" } },
+        { "name": "Clear cart", "request": { "method": "DELETE", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/cart" } },
+        { "name": "Get wishlist", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/wishlist" } },
+        { "name": "Add wishlist item", "request": { "method": "POST", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"variantId\":\"{{variantId}}\"}" }, "url": "{{baseUrl}}/wishlist/items" } },
+        { "name": "Remove wishlist item", "request": { "method": "DELETE", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/wishlist/items/{{variantId}}" } },
+        { "name": "List addresses", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/addresses" } },
+        { "name": "Create address", "request": { "method": "POST", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"recipientName\":\"Ari Kumar\",\"line1\":\"1 Example Road\",\"city\":\"London\",\"postalCode\":\"SW1A 1AA\"}" }, "url": "{{baseUrl}}/addresses" } },
+        { "name": "Replace address", "request": { "method": "PUT", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"recipientName\":\"Ari Kumar\",\"line1\":\"1 Example Road\",\"city\":\"London\",\"postalCode\":\"SW1A 1AA\",\"countryCode\":\"GB\",\"isDefaultShipping\":true}" }, "url": "{{baseUrl}}/addresses/{{id}}" } },
+        { "name": "Set default address", "request": { "method": "PATCH", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/addresses/{{id}}/default" } },
+        { "name": "Delete address", "request": { "method": "DELETE", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/addresses/{{id}}" } },
+        { "name": "List orders", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/orders?page=1&limit=10" } },
+        { "name": "Create order", "request": { "method": "POST", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"shippingAddress\":{\"recipientName\":\"Ari Kumar\",\"line1\":\"1 Example Road\",\"city\":\"London\",\"postalCode\":\"SW1A 1AA\",\"countryCode\":\"GB\"},\"paymentMethod\":\"stripe\"}" }, "url": "{{baseUrl}}/orders" } },
+        { "name": "Get order", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/orders/{{id}}" } },
+        { "name": "Cancel order", "request": { "method": "POST", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/orders/{{id}}/cancel" } },
+        { "name": "Payment config", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/payments/config" } },
+        { "name": "Create Stripe checkout session", "request": { "method": "POST", "header": [{ "key": "Cookie", "value": "aha_customer_session={{customerCookie}}" }], "url": "{{baseUrl}}/payments/orders/{{id}}/checkout-session" } }
+      ]
+    },
+    {
+      "name": "Stripe server-to-server",
+      "item": [
+        { "name": "Stripe webhook (requires a valid Stripe signature)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Stripe-Signature", "value": "{{stripeSignature}}" }], "body": { "mode": "raw", "raw": "{{rawStripeEvent}}" }, "url": "{{baseUrl}}/payments/stripe/webhook" } }
+      ]
+    },
+    {
+      "name": "Delivery partner",
+      "item": [
+        { "name": "Delivery login", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"partner@example.com\",\"password\":\"example-pass-123\"}" }, "url": "{{baseUrl}}/delivery/auth/login" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const cookie = pm.response.headers.get('Set-Cookie') || '';", "const match = cookie.match(/aha_delivery_session=([^;]+)/);", "if (match) pm.collectionVariables.set('deliveryCookie', match[1]);"] } }] },
+        { "name": "Delivery logout", "request": { "method": "POST", "url": "{{baseUrl}}/delivery/auth/logout" } },
+        { "name": "Current delivery partner", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_delivery_session={{deliveryCookie}}" }], "url": "{{baseUrl}}/delivery/auth/me" } },
+        { "name": "Delivery dashboard", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_delivery_session={{deliveryCookie}}" }], "url": "{{baseUrl}}/delivery/dashboard" } },
+        { "name": "Delivery orders", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_delivery_session={{deliveryCookie}}" }], "url": "{{baseUrl}}/delivery/orders?page=1&limit=20" } },
+        { "name": "Delivery order detail", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_delivery_session={{deliveryCookie}}" }], "url": "{{baseUrl}}/delivery/orders/{{id}}" } },
+        { "name": "Update delivery status", "request": { "method": "PATCH", "header": [{ "key": "Cookie", "value": "aha_delivery_session={{deliveryCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"status\":\"ACCEPTED\"}" }, "url": "{{baseUrl}}/delivery/orders/{{id}}/status" } },
+        { "name": "Update availability", "request": { "method": "PATCH", "header": [{ "key": "Cookie", "value": "aha_delivery_session={{deliveryCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"availabilityStatus\":\"OFFLINE\"}" }, "url": "{{baseUrl}}/delivery/me/availability" } }
+      ]
+    },
+    {
+      "name": "Admin (admin-only operations)",
+      "item": [
+        { "name": "Admin login", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"admin@example.com\",\"password\":\"example-pass-123\"}" }, "url": "{{baseUrl}}/admin/auth/login" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const cookie = pm.response.headers.get('Set-Cookie') || '';", "const match = cookie.match(/aha_admin_session=([^;]+)/);", "if (match) pm.collectionVariables.set('adminCookie', match[1]);"] } }] },
+        { "name": "Admin logout", "request": { "method": "POST", "url": "{{baseUrl}}/admin/auth/logout" } },
+        { "name": "Current admin", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }], "url": "{{baseUrl}}/admin/auth/me" } },
+        { "name": "List admin orders", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }], "url": "{{baseUrl}}/admin/orders?page=1&limit=20" } },
+        { "name": "Admin order detail", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }], "url": "{{baseUrl}}/admin/orders/{{id}}" } },
+        { "name": "Update admin order status", "request": { "method": "PATCH", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"status\":\"SHIPPED\",\"trackingNumber\":\"TRACK-123\"}" }, "url": "{{baseUrl}}/admin/orders/{{id}}/status" } },
+        { "name": "Record COD payment (admin only)", "request": { "method": "POST", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }], "url": "{{baseUrl}}/admin/orders/{{id}}/cash-payment" } },
+        { "name": "Assign delivery partner (admin only)", "request": { "method": "POST", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"partnerId\":\"{{id}}\",\"earningsAmount\":\"5.00\"}" }, "url": "{{baseUrl}}/admin/orders/{{id}}/delivery-assignment" } },
+        { "name": "List all homepage banners (admin only)", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }], "url": "{{baseUrl}}/admin/homepage-banners" } },
+        { "name": "Create homepage banner (admin only)", "request": { "method": "POST", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Summer\",\"imageUrl\":\"https://cdn.example/banner.jpg\",\"enabled\":true,\"sortOrder\":0}" }, "url": "{{baseUrl}}/admin/homepage-banners" } },
+        { "name": "Replace homepage banner (admin only)", "request": { "method": "PUT", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Summer\",\"imageUrl\":\"https://cdn.example/banner.jpg\",\"enabled\":true,\"sortOrder\":0}" }, "url": "{{baseUrl}}/admin/homepage-banners/{{id}}" } },
+        { "name": "Delete homepage banner (admin only)", "request": { "method": "DELETE", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }], "url": "{{baseUrl}}/admin/homepage-banners/{{id}}" } },
+        { "name": "List campaigns (admin only)", "request": { "method": "GET", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }], "url": "{{baseUrl}}/admin/campaigns" } },
+        { "name": "Create campaign (admin only)", "request": { "method": "POST", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Summer\",\"slug\":\"summer-edit\",\"themeKey\":\"custom\",\"startsAt\":\"2026-06-01T00:00:00.000Z\",\"endsAt\":\"2026-07-01T00:00:00.000Z\",\"sortOrder\":0,\"primaryColor\":\"#17352b\",\"accentColor\":\"#b59a62\",\"backgroundColor\":\"#f7f5ef\",\"heroTitle\":\"Summer edit\"}" }, "url": "{{baseUrl}}/admin/campaigns" } },
+        { "name": "Replace campaign (admin only)", "request": { "method": "PUT", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Summer\",\"slug\":\"summer-edit\",\"themeKey\":\"custom\",\"startsAt\":\"2026-06-01T00:00:00.000Z\",\"endsAt\":\"2026-07-01T00:00:00.000Z\",\"sortOrder\":0,\"primaryColor\":\"#17352b\",\"accentColor\":\"#b59a62\",\"backgroundColor\":\"#f7f5ef\",\"heroTitle\":\"Summer edit\"}" }, "url": "{{baseUrl}}/admin/campaigns/{{id}}" } },
+        { "name": "Delete campaign (admin only)", "request": { "method": "DELETE", "header": [{ "key": "Cookie", "value": "aha_admin_session={{adminCookie}}" }], "url": "{{baseUrl}}/admin/campaigns/{{id}}" } }
+      ]
+    }
+  ]
+}

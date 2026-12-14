@@ -222,11 +222,7 @@ function AdminOrders() {
         {loading ? <p className="admin-loading">Loading orders…</p> : error ? null : orders.length ? (
           <table className="admin-table admin-orders-table">
             <thead>
-<<<<<<< HEAD
-              <tr><th>Order</th><th>Customer</th><th>Delivery address</th><th>Products</th><th>Total</th><th>Payment</th><th>Status</th><th>Placed</th><th /></tr>
-=======
               <tr><th>Order</th><th>Customer</th><th>Products</th><th>Total</th><th>Payment</th><th>Status</th><th>Delivery partner</th><th>Placed</th><th /></tr>
->>>>>>> origin/logi-work
             </thead>
             <tbody>
               {orders.map((order) => (

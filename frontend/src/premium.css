@@ -2196,3 +2196,117 @@ h3,
     height: 22px;
   }
 }
+
+html[data-theme='dark'] {
+  --luxury-cream: #1a2a24;
+  --shadow-md: 0 14px 40px rgb(0 0 0 / 28%);
+  --shadow-lg: 0 22px 70px rgb(0 0 0 / 38%);
+}
+
+[data-theme='dark'] .desktop-navigation {
+  border-color: #26302d;
+  background: rgb(13 21 18 / 96%);
+}
+
+[data-theme='dark'] .shopping-collections-section,
+[data-theme='dark'] .brand-collections-section {
+  border-color: #263832;
+  background: #101a16;
+  box-shadow: var(--shadow-md);
+}
+
+[data-theme='dark'] .shopping-collection-card,
+[data-theme='dark'] .brand-collection-card {
+  border-color: #2a3933;
+  background: #13201c;
+  color: var(--ink);
+}
+
+[data-theme='dark'] .shopping-collection-card:hover,
+[data-theme='dark'] .brand-collection-card:hover {
+  border-color: #80643b;
+  background: #1a2a24;
+  color: var(--ink);
+}
+
+[data-theme='dark'] .shopping-collection-art,
+[data-theme='dark'] .brand-collection-card > span {
+  border-color: #51412d;
+  background: #1a2a24;
+  color: #e0a85e;
+}
+
+[data-theme='dark'] .shopping-collection-art.has-fallback {
+  background:
+    radial-gradient(circle at 75% 20%, rgb(197 176 129 / 12%), transparent 34%),
+    linear-gradient(145deg, #1a2a24, #14221d);
+}
+
+[data-theme='dark'] .shopping-collection-count {
+  background: rgb(13 21 18 / 92%);
+  color: #eef2f0;
+}
+
+[data-theme='dark'] .shopping-collection-copy > span:not(.shopping-collection-link) {
+  color: var(--muted);
+}
+
+[data-theme='dark'] .shopping-collection-link,
+[data-theme='dark'] .brand-collection-card > svg {
+  color: #e0a85e;
+}
+
+[data-theme='dark'] .category-section .category-card,
+[data-theme='dark'] .category-section .category-text {
+  border-color: #2a3933;
+  background: #13201c;
+  color: var(--ink);
+}
+
+[data-theme='dark'] .category-section .category-card:hover,
+[data-theme='dark'] .category-section .category-card.is-selected {
+  border-color: #597b68;
+  background: #1a2a24;
+}
+
+[data-theme='dark'] .category-section .category-name,
+[data-theme='dark'] .category-section .category-card.is-selected .category-name {
+  color: var(--ink);
+}
+
+[data-theme='dark'] .category-section .category-count,
+[data-theme='dark'] .premium-section-note {
+  color: var(--muted);
+}
+
+[data-theme='dark'] .category-section .category-art,
+[data-theme='dark'] .category-search,
+[data-theme='dark'] .quick-shop-card {
+  border-color: #2a3933;
+  background: #18251f;
+  color: var(--ink);
+}
+
+[data-theme='dark'] .category-section .category-art.has-image {
+  background: #e8eee9;
+}
+
+[data-theme='dark'] .category-section .category-art.has-image img {
+  mix-blend-mode: normal;
+}
+
+[data-theme='dark'] .category-search input {
+  color: var(--ink);
+}
+
+[data-theme='dark'] .category-search input::placeholder,
+[data-theme='dark'] .category-result-count {
+  color: var(--muted);
+}
+
+[data-theme='dark'] .category-no-results,
+[data-theme='dark'] .campaign-load-warning {
+  border-color: #3a4335;
+  background: #201f18;
+  color: #e4d7b8;
+}

@@ -37,6 +37,7 @@ test('updating a default address clears the customer’s previous default', asyn
   let updateManyArgs
   let updateArgs
   fakePrisma.$transaction = (callback) => callback({
+    $queryRaw: async () => [],
     address: {
       findFirst: async ({ where }) => {
         assert.deepEqual(where, { id: 'address-1', userId: 'customer-1' })
@@ -76,6 +77,7 @@ test('updating a default address clears the customer’s previous default', asyn
 test('deleting an address owned by another customer returns not found', async () => {
   let deleteCalled = false
   fakePrisma.$transaction = (callback) => callback({
+    $queryRaw: async () => [],
     address: {
       findFirst: async ({ where }) => {
         assert.deepEqual(where, { id: 'address-2', userId: 'customer-1' })

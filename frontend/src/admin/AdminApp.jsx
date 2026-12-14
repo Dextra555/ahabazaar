@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import {
   Archive,
   ArrowLeft,
+  ArrowRight,
   Eye,
   EyeOff,
+  LockKeyhole,
   LogOut,
   Package,
   Pencil,
@@ -21,7 +23,6 @@ import AdminCustomers from './AdminCustomers.jsx'
 import AdminInventory from './AdminInventory.jsx'
 import AdminOrders from './AdminOrders.jsx'
 import AdminDeliveryPartners from './AdminDeliveryPartners.jsx'
-import LatestArrivalsManager from './LatestArrivalsManager.jsx'
 import ImageUploadField from './ImageUploadField.jsx'
 import './Admin.css'
 
@@ -31,7 +32,6 @@ const adminTabs = [
   'categories',
   'campaigns',
   'homepage-banners',
-  'latest-arrivals',
   'orders',
   'delivery-partners',
   'customers',
@@ -123,6 +123,10 @@ function ProductEditor({
 }) {
   const [form, setForm] = useState(initialValue)
   const [error, setError] = useState('')
+  const [categorySearch, setCategorySearch] = useState('')
+  const filteredCategories = categories.filter((category) =>
+    category.name.toLowerCase().includes(categorySearch.trim().toLowerCase()),
+  )
 
   function updateField(key, value) {
     setForm((current) => ({ ...current, [key]: value }))
@@ -242,23 +246,42 @@ function ProductEditor({
       <fieldset className="admin-fieldset">
         <legend>Categories</legend>
         {categories.length ? (
-          <div className="admin-check-grid">
-            {categories.map((category) => (
-              <label className="admin-check" key={category.id}>
-                <input
-                  type="checkbox"
-                  checked={form.categoryIds.includes(category.id)}
-                  onChange={(event) => {
-                    const categoryIds = event.target.checked
-                      ? [...form.categoryIds, category.id]
-                      : form.categoryIds.filter((id) => id !== category.id)
-                    updateField('categoryIds', categoryIds)
-                  }}
-                />
-                <span>{category.name}</span>
-              </label>
-            ))}
-          </div>
+          <>
+            <label className="admin-category-search">
+              <Search size={16} aria-hidden="true" />
+              <input
+                type="search"
+                aria-label="Search categories"
+                value={categorySearch}
+                onChange={(event) => setCategorySearch(event.target.value)}
+                placeholder="Search categories"
+              />
+            </label>
+            <p className="admin-muted admin-category-selection-count">
+              {form.categoryIds.length} selected
+            </p>
+            {filteredCategories.length ? (
+              <div className="admin-check-grid">
+                {filteredCategories.map((category) => (
+                  <label className="admin-check" key={category.id}>
+                    <input
+                      type="checkbox"
+                      checked={form.categoryIds.includes(category.id)}
+                      onChange={(event) => {
+                        const categoryIds = event.target.checked
+                          ? [...form.categoryIds, category.id]
+                          : form.categoryIds.filter((id) => id !== category.id)
+                        updateField('categoryIds', categoryIds)
+                      }}
+                    />
+                    <span>{category.name}</span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="admin-muted" role="status">No categories match your search.</p>
+            )}
+          </>
         ) : (
           <p className="admin-muted">Create a category before assigning one.</p>
         )}
@@ -468,7 +491,7 @@ function AdminApp() {
   }, [])
 
   useEffect(() => {
-    if (!admin || ['dashboard', 'orders', 'delivery-partners', 'customers', 'inventory', 'latest-arrivals', 'homepage-banners'].includes(tab)) return undefined
+    if (!admin || ['dashboard', 'orders', 'delivery-partners', 'customers', 'inventory', 'homepage-banners'].includes(tab)) return undefined
     let active = true
     getAllCategories()
       .then((data) => {
@@ -486,7 +509,7 @@ function AdminApp() {
   }, [admin, refreshKey, tab])
 
   useEffect(() => {
-    if (!admin || ['campaigns', 'dashboard', 'orders', 'delivery-partners', 'customers', 'inventory', 'latest-arrivals', 'homepage-banners'].includes(tab)) return undefined
+    if (!admin || ['campaigns', 'dashboard', 'orders', 'delivery-partners', 'customers', 'inventory', 'homepage-banners'].includes(tab)) return undefined
     let active = true
     const params = new URLSearchParams({ page: String(page), limit: '20' })
     if (search) params.set('search', search)
@@ -533,8 +556,6 @@ function AdminApp() {
               ? 'Customers'
               : tab === 'homepage-banners'
                 ? 'Home Page Banners'
-                : tab === 'latest-arrivals'
-                  ? 'Latest Arrivals'
               : tab === 'inventory'
                 ? 'Inventory'
                 : tab === 'campaigns'
@@ -735,57 +756,67 @@ function AdminApp() {
 
   if (!admin) {
     return (
-      <main className="admin-screen">
+      <main className="admin-screen admin-login-screen">
         <form className="admin-login" onSubmit={submitLogin}>
-          <Link className="admin-back-link" to="/"><ArrowLeft size={16} /> Customer homepage</Link>
-          <div className="admin-login-heading">
-            <img src="/images/Aha-Bazaar-white-1.webp" alt="" />
-            <p className="admin-eyebrow">AHA BAZAAR</p>
-            <h1>Admin panel sign in</h1>
-            <p className="admin-muted">Sign in to open the dashboard and management tools.</p>
-          </div>
-          <div className="admin-login-fields">
-            <label>
-              Email
-              <input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
-            </label>
-            <label>
-              Password
-              <span className="admin-password-field">
+          <section className="admin-login-brand-panel">
+            <Link className="admin-back-link" to="/"><ArrowLeft size={16} /> Customer homepage</Link>
+            <div className="admin-login-heading">
+              <img src="/images/Aha-Bazaar-white-1.webp" alt="Aha Bazaar" />
+              <p className="admin-eyebrow">SECURE ADMINISTRATION</p>
+              <h1>Admin panel sign in</h1>
+              <p className="admin-muted">Manage the details that make every Aha Bazaar visit feel like home.</p>
+            </div>
+          </section>
+
+          <section className="admin-login-form-panel">
+            <div className="admin-login-form-heading">
+              <p className="admin-eyebrow">WELCOME BACK</p>
+              <h2>Sign in to continue</h2>
+              <p>Use your administrator account to access the dashboard and management tools.</p>
+            </div>
+            <div className="admin-login-fields">
+              <label htmlFor="admin-login-email">
+                Email address
                 <input
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  id="admin-login-email"
+                  type="email"
+                  autoComplete="username"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
                   required
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((visible) => !visible)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </span>
-            </label>
-            {loginError && <p className="admin-form-error" role="alert">{loginError}</p>}
-            <button className="admin-primary-button" type="submit">Sign in</button>
-          </div>
-          <div className="admin-login-help">
-            <strong>First time setting up admin?</strong>
-            <span>
-              Configure <code>DATABASE_URL</code> and <code>ADMIN_JWT_SECRET</code> in
-              <code> backend/.env</code>, then run this from the backend folder. Existing
-              customer accounts can be granted admin access after an explicit confirmation:
-            </span>
-            <code>npm run admin:bootstrap</code>
-            <span>
-              Enter the account email and type <code>GRANT</code> when prompted. New admin
-              accounts ask for a password securely in the terminal. A normal customer account
-              cannot sign in until it has the ADMIN role.
-            </span>
-          </div>
+              </label>
+              <label htmlFor="admin-login-password">
+                Password
+                <span className="admin-password-field">
+                  <input
+                    id="admin-login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                  >
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </span>
+              </label>
+              {loginError && <p className="admin-form-error" role="alert">{loginError}</p>}
+              <button className="admin-primary-button" type="submit">
+                Sign in <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <p className="admin-login-security">
+              <LockKeyhole size={15} aria-hidden="true" />
+              Authorized administrators only
+            </p>
+          </section>
         </form>
       </main>
     )
@@ -806,8 +837,6 @@ function AdminApp() {
                   ? 'Delivery partner management'
                 : tab === 'customers'
                   ? 'Customer management'
-                  : tab === 'latest-arrivals'
-                    ? 'Latest Arrivals management'
                   : tab === 'homepage-banners'
                     ? 'Home Page Banners management'
                   : tab === 'inventory'
@@ -822,12 +851,10 @@ function AdminApp() {
         </div>
       </header>
 
-      {['products', 'categories', 'campaigns'].includes(tab) && (
+      {['products', 'categories'].includes(tab) && (
         <nav className="admin-tabs" aria-label="Catalog management">
           <button className={tab === 'products' ? 'is-active' : ''} type="button" onClick={() => changeTab('products')}>Products</button>
           <button className={tab === 'categories' ? 'is-active' : ''} type="button" onClick={() => changeTab('categories')}>Categories</button>
-          <button className={tab === 'campaigns' ? 'is-active' : ''} type="button" onClick={() => changeTab('campaigns')}>Homepage campaigns</button>
-          <button className={tab === 'latest-arrivals' ? 'is-active' : ''} type="button" onClick={() => changeTab('latest-arrivals')}>Latest Arrivals</button>
         </nav>
       )}
 
@@ -848,8 +875,6 @@ function AdminApp() {
         <AdminDeliveryPartners />
       ) : tab === 'customers' ? (
         <AdminCustomers />
-      ) : tab === 'latest-arrivals' ? (
-        <LatestArrivalsManager />
       ) : tab === 'inventory' ? (
         <AdminInventory />
       ) : isEditing ? (

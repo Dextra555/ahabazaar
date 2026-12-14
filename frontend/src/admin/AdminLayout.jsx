@@ -7,9 +7,9 @@ import {
   Megaphone,
   Menu,
   Package,
+  PanelsTopLeft,
   PanelLeftClose,
   PanelLeftOpen,
-  Sparkles,
   Tag,
   Truck,
   X,
@@ -27,6 +27,7 @@ function AdminSidebar({
   onToggleCollapsed,
 }) {
   const [catalogExpanded, setCatalogExpanded] = useState(true)
+  const [homepageExpanded, setHomepageExpanded] = useState(true)
 
   function selectTab(nextTab) {
     onSelectTab(nextTab)
@@ -70,14 +71,14 @@ function AdminSidebar({
           </button>
           <div className="admin-sidebar-group-row">
             <button
-              className={`admin-sidebar-group${activeTab === 'products' || activeTab === 'categories' ? ' is-active' : ''}`}
+              className={`admin-sidebar-group${['products', 'categories', 'inventory'].includes(activeTab) ? ' is-active' : ''}`}
               type="button"
               onClick={() => {
                 setCatalogExpanded(true)
                 selectTab('products')
               }}
               title="Catalog Management"
-              aria-current={activeTab === 'products' || activeTab === 'categories' ? 'page' : undefined}
+              aria-current={['products', 'categories', 'inventory'].includes(activeTab) ? 'page' : undefined}
             >
               <Package size={19} aria-hidden="true" />
               <span>Catalog Management</span>
@@ -120,38 +121,18 @@ function AdminSidebar({
                 <Tag size={17} aria-hidden="true" />
                 <span>Categories</span>
               </button>
+              <button
+                className={`admin-sidebar-link${activeTab === 'inventory' ? ' is-active' : ''}`}
+                type="button"
+                onClick={() => selectTab('inventory')}
+                aria-current={activeTab === 'inventory' ? 'page' : undefined}
+                title="Inventory"
+              >
+                <Warehouse size={17} aria-hidden="true" />
+                <span>Inventory</span>
+              </button>
             </div>
           )}
-          <button
-            className={`admin-sidebar-link${activeTab === 'homepage-banners' ? ' is-active' : ''}`}
-            type="button"
-            onClick={() => selectTab('homepage-banners')}
-            aria-current={activeTab === 'homepage-banners' ? 'page' : undefined}
-            title="Home Page Banners"
-          >
-            <Image size={17} aria-hidden="true" />
-            <span>Home Page Banners</span>
-          </button>
-          <button
-            className={`admin-sidebar-link admin-sidebar-campaign-link${activeTab === 'campaigns' ? ' is-active' : ''}`}
-            type="button"
-            onClick={() => selectTab('campaigns')}
-            aria-current={activeTab === 'campaigns' ? 'page' : undefined}
-            title="Homepage campaigns"
-          >
-            <Megaphone size={17} aria-hidden="true" />
-            <span>Homepage campaigns</span>
-          </button>
-          <button
-            className={`admin-sidebar-link${activeTab === 'latest-arrivals' ? ' is-active' : ''}`}
-            type="button"
-            onClick={() => selectTab('latest-arrivals')}
-            aria-current={activeTab === 'latest-arrivals' ? 'page' : undefined}
-            title="Latest Arrivals"
-          >
-            <Sparkles size={17} aria-hidden="true" />
-            <span>Latest Arrivals</span>
-          </button>
           <button
             className={`admin-sidebar-link${activeTab === 'orders' ? ' is-active' : ''}`}
             type="button"
@@ -182,16 +163,59 @@ function AdminSidebar({
             <Users size={17} aria-hidden="true" />
             <span>Customers</span>
           </button>
-          <button
-            className={`admin-sidebar-link${activeTab === 'inventory' ? ' is-active' : ''}`}
-            type="button"
-            onClick={() => selectTab('inventory')}
-            aria-current={activeTab === 'inventory' ? 'page' : undefined}
-            title="Inventory"
-          >
-            <Warehouse size={17} aria-hidden="true" />
-            <span>Inventory</span>
-          </button>
+          <div className="admin-sidebar-group-row">
+            <button
+              className={`admin-sidebar-group${['homepage-banners', 'campaigns'].includes(activeTab) ? ' is-active' : ''}`}
+              type="button"
+              onClick={() => {
+                setHomepageExpanded(true)
+                selectTab('homepage-banners')
+              }}
+              title="Homepage Content"
+              aria-current={['homepage-banners', 'campaigns'].includes(activeTab) ? 'page' : undefined}
+            >
+              <PanelsTopLeft size={19} aria-hidden="true" />
+              <span>Homepage Content</span>
+            </button>
+            <button
+              className="admin-sidebar-group-toggle"
+              type="button"
+              onClick={() => setHomepageExpanded((expanded) => !expanded)}
+              aria-expanded={homepageExpanded}
+              aria-label={homepageExpanded ? 'Collapse homepage content pages' : 'Expand homepage content pages'}
+              title={homepageExpanded ? 'Collapse homepage content pages' : 'Expand homepage content pages'}
+            >
+              <ChevronDown
+                className={homepageExpanded ? '' : 'is-rotated'}
+                size={16}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+          {homepageExpanded && (
+            <div className="admin-sidebar-subnav">
+              <button
+                className={`admin-sidebar-link${activeTab === 'homepage-banners' ? ' is-active' : ''}`}
+                type="button"
+                onClick={() => selectTab('homepage-banners')}
+                aria-current={activeTab === 'homepage-banners' ? 'page' : undefined}
+                title="Home Page Banners"
+              >
+                <Image size={17} aria-hidden="true" />
+                <span>Home Page Banners</span>
+              </button>
+              <button
+                className={`admin-sidebar-link${activeTab === 'campaigns' ? ' is-active' : ''}`}
+                type="button"
+                onClick={() => selectTab('campaigns')}
+                aria-current={activeTab === 'campaigns' ? 'page' : undefined}
+                title="Homepage campaigns"
+              >
+                <Megaphone size={17} aria-hidden="true" />
+                <span>Campaigns</span>
+              </button>
+            </div>
+          )}
         </nav>
       </aside>
 

@@ -24,6 +24,12 @@ import {
   OrderDetailPage,
   WishlistPage,
 } from './pages/CustomerPages.jsx'
+import ContactUsPage from './pages/ContactUsPage.jsx'
+import {
+  DeliveryPartnerPage,
+  HelpSupportPage,
+  PartnerWithUsPage,
+} from './pages/ContactServicePages.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -31,6 +37,10 @@ createRoot(document.getElementById('root')).render(
       <Routes>
         <Route element={<CustomerProviders />}>
           <Route path="/" element={<App />} />
+          <Route path="/contact-us" element={<ContactUsPage />} />
+          <Route path="/contact-us/help-support" element={<HelpSupportPage />} />
+          <Route path="/contact-us/partner-with-us" element={<PartnerWithUsPage />} />
+          <Route path="/contact-us/delivery-partner" element={<DeliveryPartnerPage />} />
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/featured" element={<ProductsPage endpoint="/products/featured" title="Featured products" />} />
           <Route path="/products/best-selling" element={<ProductsPage endpoint="/products/best-selling" title="Best sellers" />} />

@@ -11,7 +11,9 @@ function CategoryCard({ category, selected, onSelect, to }) {
 
   const content = (
     <>
-      <span className={`category-art ${category.tone || ''}`}>
+      <span
+        className={`category-art ${category.tone || ''}${imageUrl && failedImageUrl !== imageUrl ? ' has-image' : ''}`}
+      >
         {imageUrl && failedImageUrl !== imageUrl ? (
           <img
             src={imageUrl}

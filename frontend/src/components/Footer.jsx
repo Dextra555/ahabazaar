@@ -1,4 +1,5 @@
 import { ArrowRight, Mail, MessageCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 function Footer() {
   return (
@@ -37,10 +38,10 @@ function Footer() {
         </div>
 
         <div className="footer-links">
-          <h2>Customer care</h2>
-          <a href="https://www.ahabazaar.co.uk/contact-us/" target="_blank" rel="noreferrer">
-            Contact us
-          </a>
+          <h2>Contact Us</h2>
+          <Link to="/contact-us/help-support">Help &amp; Support</Link>
+          <Link to="/contact-us/partner-with-us">Partner with Us</Link>
+          <Link to="/contact-us/delivery-partner">Delivery Partner</Link>
           <a href="https://www.ahabazaar.co.uk/delivery-information/" target="_blank" rel="noreferrer">
             Delivery information
           </a>
@@ -52,14 +53,10 @@ function Footer() {
         <div className="footer-contact">
           <h2>Here to help</h2>
           <p>Need a hand? Our customer care team is happy to help.</p>
-          <a
-            href="https://www.ahabazaar.co.uk/contact-us/"
-            target="_blank"
-            rel="noreferrer"
-          >
+          <Link to="/contact-us">
             <Mail size={17} aria-hidden="true" /> Get in touch
             <ArrowRight size={15} aria-hidden="true" />
-          </a>
+          </Link>
           <a href="https://wa.me/447930372434" target="_blank" rel="noreferrer">
             <MessageCircle size={17} aria-hidden="true" /> Chat with us
             <ArrowRight size={15} aria-hidden="true" />
