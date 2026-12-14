@@ -7,6 +7,7 @@ import './index.css'
 import App from './App.jsx'
 import AdminApp from './admin/AdminApp.jsx'
 import DeliveryApp from './delivery/DeliveryApp.jsx'
+import VendorApp from './vendor/VendorApp.jsx'
 import CustomerProviders from './components/CustomerProviders.jsx'
 import {
   CategoriesPage,
@@ -59,6 +60,7 @@ createRoot(document.getElementById('root')).render(
           <Route path="/checkout" element={<CheckoutPage />} />
         </Route>
         <Route path="/admin/*" element={<AdminApp />} />
+        <Route path="/vendor/*" element={<VendorApp />} />
         <Route path="/delivery/*" element={<DeliveryApp />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

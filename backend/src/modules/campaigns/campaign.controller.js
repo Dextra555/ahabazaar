@@ -1,4 +1,5 @@
 const { prisma } = require('../../config/database')
+const { publicProductWhere } = require('../../utils/productVisibility')
 
 function activeCampaignQuery(now) {
   return {
@@ -10,7 +11,7 @@ function activeCampaignQuery(now) {
     orderBy: [{ sortOrder: 'asc' }, { startsAt: 'desc' }, { id: 'asc' }],
     include: {
       products: {
-        where: { product: { status: 'ACTIVE' } },
+        where: { product: { is: publicProductWhere() } },
         orderBy: { sortOrder: 'asc' },
         select: { productId: true },
       },

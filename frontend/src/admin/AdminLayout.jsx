@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   ChevronDown,
   ClipboardList,
+  ClipboardCheck,
   Image,
   LayoutDashboard,
   Megaphone,
@@ -15,6 +16,7 @@ import {
   X,
   Users,
   Warehouse,
+  Store,
 } from 'lucide-react'
 import './Admin.css'
 
@@ -162,6 +164,26 @@ function AdminSidebar({
           >
             <Users size={17} aria-hidden="true" />
             <span>Customers</span>
+          </button>
+          <button
+            className={`admin-sidebar-link${activeTab === 'vendors' ? ' is-active' : ''}`}
+            type="button"
+            onClick={() => selectTab('vendors')}
+            aria-current={activeTab === 'vendors' ? 'page' : undefined}
+            title="Vendors"
+          >
+            <Store size={17} aria-hidden="true" />
+            <span>Vendors</span>
+          </button>
+          <button
+            className={`admin-sidebar-link${activeTab === 'vendor-products' ? ' is-active' : ''}`}
+            type="button"
+            onClick={() => selectTab('vendor-products')}
+            aria-current={activeTab === 'vendor-products' ? 'page' : undefined}
+            title="Vendor Products"
+          >
+            <ClipboardCheck size={17} aria-hidden="true" />
+            <span>Vendor Products</span>
           </button>
           <div className="admin-sidebar-group-row">
             <button

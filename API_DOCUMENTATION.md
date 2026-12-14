@@ -101,7 +101,7 @@ Body: `currentPassword` and `newPassword`, both strings 8–200 characters; they
 
 ## Products
 
-All product reads are public and return active products only. Product object shape:
+All product reads are public and return active platform products and approved vendor products only. A vendor listing must also belong to an approved vendor with an active user account. Product object shape:
 ```json
 {"id":"product-id","name":"Example product","slug":"example-product","description":null,"brand":"Example brand","status":"ACTIVE","isFeatured":false,"publicPopularityRank":null,"createdAt":"2026-01-01T10:00:00.000Z","updatedAt":"2026-01-01T10:00:00.000Z","imageUrl":"/images/example.jpg","images":[{"id":"image-id","url":"/images/example.jpg","altText":null,"sortOrder":0,"isPrimary":true}],"categories":[{"id":"category-id","name":"Pantry","slug":"pantry","imageUrl":null}],"variants":[{"id":"variant-id","name":"Pack","sku":"SKU-1","price":4.5,"compareAtPrice":null,"weightGrams":null,"attributes":null,"stockOnHand":10,"reservedQuantity":0,"availableQuantity":10,"isInStock":true,"isOnSale":false,"images":[]}],"price":4.5,"priceRange":{"min":4.5,"max":4.5},"salePrice":null,"compareAtPrice":null,"isOnSale":false,"stockQuantity":10,"availableQuantity":10,"isInStock":true}
 ```
@@ -114,6 +114,33 @@ Common query parameters for list routes: `page` (positive integer, default 1, ma
 - `GET /products/best-selling` — same query and response shape, ordered by public popularity rank; products without a public rank are excluded. Example: `curl "$BASE_URL/products/best-selling?page=1"`.
 - `GET /products/new-arrivals` — same handler and default newest sort as `/products`; it does not apply an additional date cutoff. Example: `curl "$BASE_URL/products/new-arrivals?limit=8"`.
 - `GET /products/{id}` — `id` is a product ID or slug (1–191 chars). No query/body. Success: **200** returns `data` containing the Product object shown above; error: 404 `PRODUCT_NOT_FOUND`. Example: `curl "$BASE_URL/products/example-product"`.
+
+## Vendor product management
+
+Vendor product endpoints require the separate `aha_vendor_session` HTTP-only cookie and an active user with the VENDOR role and an APPROVED vendor profile. Ownership is derived from that session; request bodies cannot set product ownership or moderation fields. Vendor product IDs are scoped to the signed-in vendor.
+
+Vendor product response shape:
+```json
+{"id":"product-id","name":"Example product","slug":"example-product","description":"Example description","brand":"Example brand","status":"DRAFT","approvalStatus":"DRAFT","approvalNote":null,"createdAt":"2026-01-01T10:00:00.000Z","updatedAt":"2026-01-01T10:00:00.000Z","imageUrl":"/api/uploads/vendors/vendor-id/image-id.jpg","images":[],"categories":[],"variants":[{"id":"variant-id","name":"Pack","sku":"SKU-1","price":4.5,"compareAtPrice":null,"weightGrams":null,"isActive":true,"stockOnHand":10,"availableQuantity":10}],"price":4.5}
+```
+
+Vendor list query parameters: `page` (default 1), `limit` (default 50, max 100), `search`/`q` (max 120), and `approvalStatus` (`DRAFT`, `PENDING`, `APPROVED`, or `REJECTED`).
+
+- `GET /vendor/products` — vendor session required; returns only that vendor's products and pagination. Example: `curl "$BASE_URL/vendor/products?page=1&limit=20" -H "Cookie: aha_vendor_session=$VENDOR_COOKIE"`.
+- `POST /vendor/products` — vendor session required. JSON requires `name` and at least one `variants` entry; optional fields are `slug`, `brand`, `description`, `categoryIds`, `imageUrls`, and variants (`name`, `sku`, `price`, optional `compareAtPrice`, `stockOnHand`, `weightGrams`, `isActive`). Categories must be active. Product lifecycle and approval both start as `DRAFT`; ownership comes from the session. **201** returns the Vendor product response. `status`, `isFeatured`, `vendorId`, and approval/reviewer fields are server-controlled. Example: `curl -X POST "$BASE_URL/vendor/products" -H "Cookie: aha_vendor_session=$VENDOR_COOKIE" -H "Content-Type: application/json" -d '{"name":"Example product","variants":[{"name":"Pack","sku":"SKU-1","price":4.5,"stockOnHand":10}]}'`.
+- `GET /vendor/products/{id}` — vendor session required; returns only a product owned by that vendor. Missing or foreign product: 404 `PRODUCT_NOT_FOUND`.
+- `PUT /vendor/products/{id}` — vendor session required; accepts the same product fields as create, partially. Variant IDs must belong to this product. Editing an approved listing moves it to `PENDING`; edits to rejected products return them to `DRAFT`. Vendors cannot set approval/reviewer fields or lifecycle status. Success **200** returns the updated product.
+- `DELETE /vendor/products/{id}` — vendor session required; archives only the vendor's own product (`status: ARCHIVED`), without deleting records. Success **200** returns the archived status.
+- `POST /vendor/products/{id}/submit` — vendor session required; draft/rejected products with at least one active variant can be submitted. Success **200** returns approval status `PENDING`; other states return 409.
+- `POST /vendor/products/images` — vendor session required; multipart `images` field, max 10 JPG/PNG/WEBP images, each max 5 MiB. The server verifies file content and stores files under the authenticated vendor's public product-image directory. Success **201** returns URLs that can be attached to that vendor's products.
+
+All `/admin/vendor-products` routes require a valid **admin** cookie.
+
+- `GET /admin/vendor-products` — admin only. Query: `page`, `limit` (max 100), `search`/`q`, and optional `approvalStatus`. Returns vendor-owned products with vendor summary, review state, images, categories, and variants.
+- `GET /admin/vendor-products/{id}` — admin only; returns a vendor-owned product for review; platform-owned or missing products return 404.
+- `PATCH /admin/vendor-products/{id}/review` — admin only. Body: `{"decision":"APPROVED"}` or `{"decision":"REJECTED","note":"Reason for rejection"}`; a rejection note is required (max 1000 characters). Only `PENDING` vendor products can be reviewed. Approval requires an active variant and sets the product lifecycle to `ACTIVE`; rejection sets it to `DRAFT`. Reviewer ID and timestamp come from the admin session. Success **200** returns the updated Vendor product response.
+
+Customer product reads, category product counts, campaigns, wishlist, cart, and checkout require vendor products to be `ACTIVE`, `APPROVED`, and owned by a currently approved vendor with an active user. Platform-owned products (`vendorId` null) retain their existing visibility and purchase rules. The additive Prisma migration is a prerequisite for these APIs; it has not been applied by this implementation.
 
 ## Categories
 

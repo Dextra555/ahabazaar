@@ -1,4 +1,8 @@
 const { prisma } = require('../../config/database')
+const {
+  isPublicProduct,
+  publicProductWhere,
+} = require('../../utils/productVisibility')
 
 function invalid(message, statusCode = 400) {
   const error = new Error(message)
@@ -23,6 +27,12 @@ const wishlistInclude = {
           inventory: true,
           product: {
             include: {
+              vendor: {
+                select: {
+                  status: true,
+                  user: { select: { isActive: true } },
+                },
+              },
               images: {
                 orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
                 take: 1,
@@ -38,7 +48,7 @@ const wishlistInclude = {
 function serializeWishlist(wishlist) {
   return {
     items: (wishlist?.items || [])
-      .filter(({ variant }) => variant.isActive && variant.product.status === 'ACTIVE')
+      .filter(({ variant }) => variant.isActive && isPublicProduct(variant.product))
       .map(({ variant, createdAt }) => ({
         variantId: variant.id,
         productId: variant.product.id,
@@ -69,7 +79,7 @@ async function addWishlistItem(req, res) {
     where: {
       id: variantId,
       isActive: true,
-      product: { status: 'ACTIVE' },
+      product: { is: publicProductWhere() },
     },
     select: { id: true },
   })

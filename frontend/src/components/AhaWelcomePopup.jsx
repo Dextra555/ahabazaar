@@ -1,16 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, X } from 'lucide-react'
+import { ArrowRight, ChevronDown, X } from 'lucide-react'
+import { getCountries, getCountryCallingCode } from 'libphonenumber-js'
+import * as CountryFlags from 'country-flag-icons/react/3x2'
 import { useNavigate } from 'react-router-dom'
 import { useCustomerSession } from '../context/CustomerSessionContext.jsx'
 
 const popupKey = 'aha-welcome-popup-dismissed'
 const phoneKey = 'aha-delivery-phone'
+const countryNames = new Intl.DisplayNames(['en'], { type: 'region' })
+const countries = getCountries()
+  .map((code) => ({
+    code,
+    name: countryNames.of(code) || code,
+    callingCode: getCountryCallingCode(code),
+    flag: String.fromCodePoint(
+      ...code.split('').map((character) => 127397 + character.charCodeAt(0)),
+    ),
+  }))
+  .sort((first, second) => first.name.localeCompare(second.name))
 
 function AhaWelcomePopup({ suppress = false }) {
   const navigate = useNavigate()
   const { customer } = useCustomerSession()
   const dialogRef = useRef(null)
   const closeRef = useRef(null)
+  const [country, setCountry] = useState('IN')
+  const CountryFlag = CountryFlags[country]
   const [open, setOpen] = useState(() =>
     !customer &&
     !suppress &&
@@ -70,7 +85,12 @@ function AhaWelcomePopup({ suppress = false }) {
       return
     }
 
-    if (digits) localStorage.setItem(phoneKey, phone.trim())
+    if (digits) {
+      localStorage.setItem(
+        phoneKey,
+        `+${getCountryCallingCode(country)} ${phone.trim()}`,
+      )
+    }
     dismiss()
   }
 
@@ -138,10 +158,26 @@ function AhaWelcomePopup({ suppress = false }) {
           </p>
 
           <form onSubmit={continueShopping}>
-            <label className="aha-phone-field">
-              <span className="aha-phone-code" aria-hidden="true">
-                <span className="aha-phone-flag">🇬🇧</span>
-                +44
+            <div className="aha-phone-field">
+              <span className="aha-phone-country-picker">
+                <span className="aha-phone-code" aria-hidden="true">
+                  {CountryFlag
+                    ? <CountryFlag className="aha-phone-flag" />
+                    : <span className="aha-phone-flag">{country}</span>}
+                  +{getCountryCallingCode(country)}
+                  <ChevronDown size={12} aria-hidden="true" />
+                </span>
+                <select
+                  aria-label="Country calling code"
+                  value={country}
+                  onChange={(event) => setCountry(event.target.value)}
+                >
+                  {countries.map((item) => (
+                    <option key={item.code} value={item.code}>
+                      {item.flag} {item.name} (+{item.callingCode})
+                    </option>
+                  ))}
+                </select>
               </span>
               <span className="aha-phone-divider" aria-hidden="true" />
               <span className="aha-phone-input-wrap">
@@ -161,7 +197,7 @@ function AhaWelcomePopup({ suppress = false }) {
                   aria-describedby={error ? 'aha-phone-error' : undefined}
                 />
               </span>
-            </label>
+            </div>
             {error && (
               <p id="aha-phone-error" className="aha-phone-error" role="alert">
                 {error}

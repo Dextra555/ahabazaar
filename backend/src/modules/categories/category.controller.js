@@ -3,6 +3,7 @@ const {
   pagination,
   parseCategoryQuery,
 } = require('../../utils/catalogQuery')
+const { publicProductWhere } = require('../../utils/productVisibility')
 
 async function getCategories(req, res) {
   const { page, limit, search } = parseCategoryQuery(req.query)
@@ -24,7 +25,7 @@ async function getCategories(req, res) {
       take: limit,
       include: {
         products: {
-          where: { product: { status: 'ACTIVE' } },
+          where: { product: { is: publicProductWhere() } },
           select: { productId: true },
         },
       },
@@ -48,7 +49,7 @@ async function getCategoryBySlug(req, res) {
     where: { slug: req.params.slug, isActive: true },
     include: {
       products: {
-        where: { product: { status: 'ACTIVE' } },
+        where: { product: { is: publicProductWhere() } },
         select: { productId: true },
       },
     },

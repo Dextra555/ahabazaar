@@ -5,6 +5,7 @@ const {
   parseProductQuery,
 } = require('../../utils/catalogQuery')
 const { findActiveCampaign } = require('../campaigns/campaign.controller')
+const { publicProductWhere } = require('../../utils/productVisibility')
 
 const productRelations = {
   images: {
@@ -152,7 +153,7 @@ function mapProduct(product) {
 }
 
 function buildProductWhere(filters, options = {}) {
-  const where = { status: 'ACTIVE' }
+  const where = publicProductWhere()
 
   if (options.featuredOnly) where.isFeatured = true
   if (options.productIds) where.id = { in: options.productIds }
@@ -323,7 +324,9 @@ async function getActiveCampaignProducts(req, res) {
   }
 
   const records = await prisma.product.findMany({
-    where: { id: { in: pageIds }, status: 'ACTIVE' },
+    where: {
+      AND: [{ id: { in: pageIds } }, publicProductWhere()],
+    },
     include: productRelations,
   })
   const recordsById = new Map(records.map((product) => [product.id, product]))
@@ -358,8 +361,10 @@ async function getProductById(req, res) {
 
   const product = await prisma.product.findFirst({
     where: {
-      status: 'ACTIVE',
-      OR: [{ id: identifier }, { slug: identifier }],
+      AND: [
+        { OR: [{ id: identifier }, { slug: identifier }] },
+        publicProductWhere(),
+      ],
     },
     include: productRelations,
   })

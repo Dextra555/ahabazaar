@@ -1,5 +1,6 @@
 const { randomBytes } = require('node:crypto')
 const { prisma } = require('../../config/database')
+const { isPublicProduct } = require('../../utils/productVisibility')
 const { assertOrderStatusTransition } = require('./orderStatus')
 const { expireStripeCheckoutSession } = require('../payments/stripe.service')
 const { activeDeliveryStatuses } = require('../delivery/deliveryStatus')
@@ -261,7 +262,16 @@ async function createCustomerOrder(req, res) {
             variant: {
               include: {
                 inventory: true,
-                product: true,
+                product: {
+                  include: {
+                    vendor: {
+                      select: {
+                        status: true,
+                        user: { select: { isActive: true } },
+                      },
+                    },
+                  },
+                },
               },
             },
           },
@@ -274,7 +284,7 @@ async function createCustomerOrder(req, res) {
     const orderItems = []
     for (const item of cart.items) {
       const { variant } = item
-      if (!variant.isActive || variant.product.status !== 'ACTIVE') {
+      if (!variant.isActive || !isPublicProduct(variant.product)) {
         throw requestError('A product in your basket is no longer available.', 409)
       }
 

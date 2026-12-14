@@ -20,6 +20,8 @@ import AdminDashboard from './AdminDashboard.jsx'
 import CampaignManager from './CampaignManager.jsx'
 import HomepageBannerManager from './HomepageBannerManager.jsx'
 import AdminCustomers from './AdminCustomers.jsx'
+import AdminVendors from './AdminVendors.jsx'
+import AdminVendorProducts from './AdminVendorProducts.jsx'
 import AdminInventory from './AdminInventory.jsx'
 import AdminOrders from './AdminOrders.jsx'
 import AdminDeliveryPartners from './AdminDeliveryPartners.jsx'
@@ -35,6 +37,8 @@ const adminTabs = [
   'orders',
   'delivery-partners',
   'customers',
+  'vendors',
+  'vendor-products',
   'inventory',
 ]
 
@@ -491,7 +495,7 @@ function AdminApp() {
   }, [])
 
   useEffect(() => {
-    if (!admin || ['dashboard', 'orders', 'delivery-partners', 'customers', 'inventory', 'homepage-banners'].includes(tab)) return undefined
+    if (!admin || ['dashboard', 'orders', 'delivery-partners', 'customers', 'vendors', 'inventory', 'homepage-banners'].includes(tab)) return undefined
     let active = true
     getAllCategories()
       .then((data) => {
@@ -509,7 +513,7 @@ function AdminApp() {
   }, [admin, refreshKey, tab])
 
   useEffect(() => {
-    if (!admin || ['campaigns', 'dashboard', 'orders', 'delivery-partners', 'customers', 'inventory', 'homepage-banners'].includes(tab)) return undefined
+    if (!admin || ['campaigns', 'dashboard', 'orders', 'delivery-partners', 'customers', 'vendors', 'inventory', 'homepage-banners'].includes(tab)) return undefined
     let active = true
     const params = new URLSearchParams({ page: String(page), limit: '20' })
     if (search) params.set('search', search)
@@ -554,6 +558,8 @@ function AdminApp() {
               ? 'Delivery Partners'
             : tab === 'customers'
               ? 'Customers'
+              : tab === 'vendors'
+                ? 'Vendors'
               : tab === 'homepage-banners'
                 ? 'Home Page Banners'
               : tab === 'inventory'
@@ -837,6 +843,10 @@ function AdminApp() {
                   ? 'Delivery partner management'
                 : tab === 'customers'
                   ? 'Customer management'
+                  : tab === 'vendors'
+                    ? 'Vendor management'
+                  : tab === 'vendor-products'
+                    ? 'Vendor product review'
                   : tab === 'homepage-banners'
                     ? 'Home Page Banners management'
                   : tab === 'inventory'
@@ -875,6 +885,10 @@ function AdminApp() {
         <AdminDeliveryPartners />
       ) : tab === 'customers' ? (
         <AdminCustomers />
+      ) : tab === 'vendors' ? (
+        <AdminVendors />
+      ) : tab === 'vendor-products' ? (
+        <AdminVendorProducts />
       ) : tab === 'inventory' ? (
         <AdminInventory />
       ) : isEditing ? (

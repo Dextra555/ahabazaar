@@ -13,6 +13,8 @@ const customerRoutes = require('./adminCustomers.routes')
 const inventoryRoutes = require('./adminInventory.routes')
 const homepageBannerRoutes = require('./adminHomepageBanners.routes')
 const deliveryPartnerRoutes = require('./adminDeliveryPartners.routes')
+const vendorRoutes = require('./adminVendors.routes')
+const vendorProductRoutes = require('./adminVendorProducts.routes')
 
 const router = express.Router()
 
@@ -25,6 +27,8 @@ router.use('/homepage-banners', requireAdmin, homepageBannerRoutes)
 router.use('/delivery-partners', deliveryPartnerRoutes)
 router.use('/customers', requireAdmin, customerRoutes)
 router.use('/inventory', requireAdmin, inventoryRoutes)
+router.use('/vendors', requireAdmin, vendorRoutes)
+router.use('/vendor-products', requireAdmin, vendorProductRoutes)
 router.use(requireAdmin, catalogRoutes)
 
 module.exports = router

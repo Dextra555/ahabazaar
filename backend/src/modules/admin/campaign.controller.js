@@ -1,5 +1,6 @@
 const { prisma } = require('../../config/database')
 const { parseCampaignBody } = require('../../utils/campaignValidation')
+const { publicProductWhere } = require('../../utils/productVisibility')
 
 const campaignRelations = {
   products: {
@@ -26,7 +27,7 @@ function productLinks(productIds) {
 async function validateSelectedProducts(transaction, productIds) {
   if (!productIds.length) return
   const count = await transaction.product.count({
-    where: { id: { in: productIds }, status: 'ACTIVE' },
+    where: { AND: [{ id: { in: productIds } }, publicProductWhere()] },
   })
   if (count !== productIds.length) {
     const error = new Error('Every selected product must exist and be active.')

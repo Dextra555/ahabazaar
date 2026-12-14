@@ -1293,31 +1293,47 @@ h3,
 .aha-phone-field {
   display: grid;
   min-height: 66px;
-  grid-template-columns: 58px 1px 1fr;
+  grid-template-columns: 82px 1px 1fr;
   align-items: center;
   border: 1.5px solid #0E7A5F;
   border-radius: 9px;
   background: #fff;
-  cursor: text;
+  cursor: default;
 }
 
 .aha-phone-field:focus-within {
   box-shadow: 0 0 0 4px rgb(45 118 82 / 10%);
 }
 
-.aha-phone-code {
+.aha-phone-country-picker {
+  position: relative;
   display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 2px;
+  min-height: 100%;
+  place-items: center;
+  cursor: pointer;
+}
+
+.aha-phone-country-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.aha-phone-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: #262a24;
   font-size: 11px;
   font-weight: 800;
 }
 
 .aha-phone-flag {
-  font-size: 15px;
-  line-height: 1;
+  width: 18px;
+  height: 12px;
+  border-radius: 1px;
 }
 
 .aha-phone-divider {

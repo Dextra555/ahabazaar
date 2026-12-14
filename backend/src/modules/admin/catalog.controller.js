@@ -8,6 +8,7 @@ const {
   parseCategoryBody,
   parseProductBody,
 } = require('../../utils/adminCatalogValidation')
+const { publicProductWhere } = require('../../utils/productVisibility')
 
 const adminProductInclude = {
   categories: {
@@ -379,7 +380,11 @@ async function listCategories(req, res) {
       take: limit,
       include: {
         _count: {
-          select: { products: { where: { product: { status: 'ACTIVE' } } } },
+          select: {
+            products: {
+              where: { product: { is: publicProductWhere() } },
+            },
+          },
         },
       },
     }),

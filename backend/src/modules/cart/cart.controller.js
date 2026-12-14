@@ -1,4 +1,8 @@
 const { prisma } = require('../../config/database')
+const {
+  isPublicProduct,
+  publicProductWhere,
+} = require('../../utils/productVisibility')
 
 function requestError(message, statusCode = 400) {
   const error = new Error(message)
@@ -31,6 +35,12 @@ const cartInclude = {
           inventory: true,
           product: {
             include: {
+              vendor: {
+                select: {
+                  status: true,
+                  user: { select: { isActive: true } },
+                },
+              },
               images: {
                 orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
                 take: 1,
@@ -52,7 +62,7 @@ function serializeCart(cart) {
       : null
     const available =
       variant.isActive &&
-      variant.product.status === 'ACTIVE' &&
+      isPublicProduct(variant.product) &&
       (availableQuantity === null || availableQuantity >= quantity)
     return {
       variantId: variant.id,
@@ -93,7 +103,7 @@ async function getPurchasableVariant(transaction, variantId) {
     where: {
       id: variantId,
       isActive: true,
-      product: { status: 'ACTIVE' },
+      product: { is: publicProductWhere() },
     },
     include: { inventory: true },
   })
@@ -207,7 +217,9 @@ async function syncGuestCart(req, res) {
           throw requestError('Each basket item must identify a product option.')
         }
         const product = await transaction.product.findFirst({
-          where: { id: item.productId, status: 'ACTIVE' },
+          where: {
+            AND: [{ id: item.productId }, publicProductWhere()],
+          },
           select: {
             variants: {
               where: { isActive: true },

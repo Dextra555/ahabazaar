@@ -13,6 +13,13 @@ enum ProductStatus {
   ARCHIVED
 }
 
+enum VendorProductApprovalStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum OrderStatus {
   PENDING
   CONFIRMED
@@ -53,6 +60,13 @@ enum DeliveryStatus {
   CANCELLED
 }
 
+enum VendorStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
 model User {
   id           String                 @id @default(cuid()) @db.VarChar(30)
   email        String                 @unique @db.VarChar(191)
@@ -67,10 +81,12 @@ model User {
   cart         Cart?
   wishlist     Wishlist?
   orders       Order[]
+  vendorProfile Vendor?
   orderStatusChanges OrderStatusHistory[]
   deliveryAssignmentsCreated DeliveryAssignment[] @relation("DeliveryAssignmentAssignedBy")
   deliveryStatusChanges DeliveryStatusHistory[] @relation("DeliveryStatusChangedByAdmin")
   inventoryAdjustments InventoryAdjustment[]
+  reviewedVendorProducts Product[] @relation("VendorProductReviewer")
   createdAt    DateTime               @default(now()) @db.DateTime(3)
   updatedAt    DateTime               @updatedAt @db.DateTime(3)
 
@@ -183,26 +199,36 @@ model HomepageCampaignProduct {
 }
 
 model Product {
-  id                 String            @id @default(cuid()) @db.VarChar(30)
-  name               String            @db.VarChar(255)
-  slug               String            @unique @db.VarChar(191)
-  description        String?           @db.LongText
-  brand              String?           @db.VarChar(150)
-  ingredients        String?           @db.LongText
-  allergenInformation String?           @db.LongText
-  countryOfOrigin    String?           @db.VarChar(100)
-  status             ProductStatus     @default(DRAFT)
-  isFeatured         Boolean           @default(false)
-  categories         ProductCategory[]
-  campaigns          HomepageCampaignProduct[]
-  images             ProductImage[]
-  variants           ProductVariant[]
-  createdAt          DateTime          @default(now()) @db.DateTime(3)
-  updatedAt          DateTime          @updatedAt @db.DateTime(3)
+  id                    String                     @id @default(cuid()) @db.VarChar(30)
+  name                  String                     @db.VarChar(255)
+  slug                  String                     @unique @db.VarChar(191)
+  description           String?                    @db.LongText
+  brand                 String?                    @db.VarChar(150)
+  ingredients           String?                    @db.LongText
+  allergenInformation   String?                    @db.LongText
+  countryOfOrigin       String?                    @db.VarChar(100)
+  status                ProductStatus              @default(DRAFT)
+  isFeatured            Boolean                    @default(false)
+  vendorId              String?                    @db.VarChar(30)
+  vendorApprovalStatus  VendorProductApprovalStatus @default(APPROVED)
+  vendorApprovalNote    String?                    @db.VarChar(1000)
+  vendorReviewedByUserId String?                   @db.VarChar(30)
+  vendorReviewedAt      DateTime?                  @db.DateTime(3)
+  vendor                Vendor?                    @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  vendorReviewedBy      User?                      @relation("VendorProductReviewer", fields: [vendorReviewedByUserId], references: [id], onDelete: SetNull)
+  categories            ProductCategory[]
+  campaigns             HomepageCampaignProduct[]
+  images                ProductImage[]
+  variants              ProductVariant[]
+  createdAt             DateTime                   @default(now()) @db.DateTime(3)
+  updatedAt             DateTime                   @updatedAt @db.DateTime(3)
 
   @@index([status, createdAt])
   @@index([isFeatured, status])
   @@index([brand])
+  @@index([vendorId, status, createdAt])
+  @@index([vendorApprovalStatus, status])
+  @@index([vendorReviewedByUserId])
 }
 
 model ProductCategory {
@@ -517,6 +543,32 @@ model DeliveryStatusHistory {
   @@index([assignmentId, createdAt])
   @@index([deliveryPartnerId, createdAt])
   @@map("delivery_status_history")
+}
+
+model Vendor {
+  id               String       @id @default(cuid()) @db.VarChar(30)
+  userId           String       @unique @db.VarChar(30)
+  businessName     String       @db.VarChar(191)
+  description      String?      @db.Text
+  website          String?      @db.VarChar(2048)
+  addressLine1     String?      @db.VarChar(255)
+  addressLine2     String?      @db.VarChar(255)
+  city             String?      @db.VarChar(100)
+  region           String?      @db.VarChar(100)
+  postalCode       String?      @db.VarChar(24)
+  countryCode      String       @default("GB") @db.Char(2)
+  status           VendorStatus @default(PENDING)
+  rejectionReason  String?      @db.VarChar(1000)
+  suspendedReason  String?      @db.VarChar(1000)
+  reviewedByUserId String?      @db.VarChar(30)
+  reviewedAt       DateTime?    @db.DateTime(3)
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  products         Product[]
+  createdAt        DateTime     @default(now()) @db.DateTime(3)
+  updatedAt        DateTime     @updatedAt @db.DateTime(3)
+
+  @@index([status, createdAt])
+  @@index([businessName])
 }
 
 model NewsletterSubscription {

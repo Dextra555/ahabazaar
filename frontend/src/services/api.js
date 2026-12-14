@@ -77,6 +77,31 @@ export async function apiUploadImage(file) {
   return imageUrl
 }
 
+export async function apiUploadVendorImage(file) {
+  const body = new FormData()
+  body.append('images', file)
+  const response = await fetch(`${apiBaseUrl}/vendor/products/images`, {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
+    credentials: 'include',
+    body,
+  })
+  const contentType = response.headers.get('content-type') || ''
+  const payload = contentType.includes('application/json')
+    ? await response.json()
+    : null
+  if (!response.ok) {
+    throw new Error(
+      payload?.error?.message || `Image upload failed with status ${response.status}.`,
+    )
+  }
+  const imageUrl = payload?.data?.[0]?.url
+  if (typeof imageUrl !== 'string' || !imageUrl) {
+    throw new Error('The server returned an invalid image upload response.')
+  }
+  return imageUrl
+}
+
 export async function apiUploadAvatar(file) {
   const body = new FormData()
   body.append('images', file)
